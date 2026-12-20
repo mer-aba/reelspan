@@ -551,3 +551,40 @@ h1, h2, h3, p { margin-top: 0; }
     transition-duration: .01ms !important;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Enquiry experience refinements
+   --------------------------------------------------------------------------- */
+
+.project-intro { max-width: 760px; margin: 0 auto 42px; }
+.project-intro > .mono { color: var(--primary); }
+.project-intro h2 { margin: 12px 0 12px; font-family: var(--font-display), sans-serif; font-size: clamp(34px, 4.5vw, 52px); font-weight: 500; letter-spacing: -.065em; line-height: 1.05; }
+.project-intro > p { max-width: 680px; margin-bottom: 12px; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.project-pricing-note { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 18px !important; padding: 13px 15px; border-left: 2px solid var(--primary); background: var(--surface); }
+.project-pricing-note strong { color: var(--foreground); }
+.project-pricing-note a { display: inline-flex; align-items: center; gap: 5px; margin-left: 5px; color: var(--primary); font-weight: 550; }
+.field > span small { color: var(--muted); font-size: 9px; font-weight: 400; }
+.field-hint { color: var(--muted); font-size: 9px; line-height: 1.6; }
+.form-delivery-note { display: flex; align-items: flex-start; gap: 12px; margin-top: 20px; padding: 14px 16px; border: 1px solid var(--border); background: var(--background); color: var(--muted); }
+.form-delivery-note svg { flex: 0 0 auto; margin-top: 2px; color: var(--primary); }
+.form-delivery-note p { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: 10px; line-height: 1.7; }
+.form-delivery-note strong { color: var(--foreground); font-size: 11px; }
+.contact-lead, .contact-form-intro { color: var(--muted); font-size: 12px; line-height: 1.8; }
+.contact-project-callout { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; margin-top: 22px; padding: 19px; border: 1px solid var(--border); background: var(--surface); }
+.contact-project-callout .mono { color: var(--primary); font-size: 8px; }
+.contact-project-callout strong { font-family: var(--font-display), sans-serif; font-size: 20px; font-weight: 500; letter-spacing: -.035em; }
+.contact-project-callout p { margin: 0 0 4px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.form-footnote { margin: -8px 0 0; color: var(--muted); font-size: 9px; line-height: 1.6; }
+
+@media (max-width: 700px) {
+  .project-intro { margin-bottom: 30px; }
+  .project-intro h2 { font-size: 36px; }
+  .project-pricing-note { align-items: flex-start; }
+  .form-progress { gap: 8px; margin-bottom: 30px; }
+  .form-progress > button { flex-direction: column; gap: 5px; font-size: 8px; text-align: center; }
+  .form-progress > button i { width: 27px; height: 27px; }
+  .project-form, .contact-form { padding: 20px; }
+  .form-grid, .review-grid { grid-template-columns: 1fr; }
+  .field-wide { grid-column: auto; }
+  .contact-layout { grid-template-columns: 1fr; gap: 42px; }
+}
