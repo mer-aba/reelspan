@@ -1,0 +1,96 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function validCommon(data, enquiryId) {
+      return data.reference == enquiryId
+        && data.source == 'website'
+        && data.status == 'new'
+        && data.createdAt == request.time
+        && data.privacyAccepted == true
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 100
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 254
+        && data.organisation is string
+        && data.organisation.size() <= 120;
+    }
+
+    function validContact(data, enquiryId) {
+      return data.keys().hasOnly([
+          'type', 'name', 'email', 'organisation', 'topic', 'subject',
+          'message', 'privacyAccepted', 'reference', 'source', 'status',
+          'createdAt'
+        ])
+        && data.keys().hasAll([
+          'type', 'name', 'email', 'organisation', 'topic', 'subject',
+          'message', 'privacyAccepted', 'reference', 'source', 'status',
+          'createdAt'
+        ])
+        && validCommon(data, enquiryId)
+        && data.type == 'contact'
+        && data.topic is string
+        && data.topic.size() >= 2
+        && data.topic.size() <= 80
+        && data.subject is string
+        && data.subject.size() <= 160
+        && data.message is string
+        && data.message.size() >= 10
+        && data.message.size() <= 5000;
+    }
+
+    function validProject(data, enquiryId) {
+      return data.keys().hasOnly([
+          'type', 'name', 'organisation', 'email', 'telephone', 'country',
+          'service', 'description', 'website', 'objective', 'budget',
+          'timeline', 'privacyAccepted', 'reference', 'source', 'status',
+          'createdAt'
+        ])
+        && data.keys().hasAll([
+          'type', 'name', 'organisation', 'email', 'telephone', 'country',
+          'service', 'description', 'website', 'objective', 'budget',
+          'timeline', 'privacyAccepted', 'reference', 'source', 'status',
+          'createdAt'
+        ])
+        && validCommon(data, enquiryId)
+        && data.type == 'project'
+        && data.telephone is string
+        && data.telephone.size() <= 40
+        && data.country is string
+        && data.country.size() >= 2
+        && data.country.size() <= 80
+        && data.service is string
+        && data.service.size() >= 2
+        && data.service.size() <= 120
+        && data.description is string
+        && data.description.size() >= 20
+        && data.description.size() <= 5000
+        && data.website is string
+        && data.website.size() <= 2048
+        && data.objective is string
+        && data.objective.size() <= 2000
+        && data.budget is string
+        && data.budget.size() <= 80
+        && data.timeline is string
+        && data.timeline.size() <= 80;
+    }
+
+    match /enquiries/{enquiryId} {
+      allow create: if
+        (request.resource.data.type == 'contact'
+          && validContact(request.resource.data, enquiryId))
+        || (request.resource.data.type == 'project'
+          && validProject(request.resource.data, enquiryId));
+
+      // Enquiries are private. Public website visitors cannot read or alter them.
+      allow read, update, delete: if false;
+    }
+
+    // No other collection is publicly accessible.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
