@@ -5,7 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import { signOut } from 'firebase/auth'
-import type { AdminSession } from '@/lib/admin/auth'
+type AdminSession = { uid: string; email: string; name: string; role: 'owner' | 'administrator' | 'sales' | 'project_manager' | 'content_editor' | 'finance' }
 import { getFirebaseAuth } from '@/lib/firebase/client'
 import {
   Activity,
@@ -142,7 +142,7 @@ export function AdminShell({ children, session }: { children: ReactNode; session
 
         <div className={styles.workspaceMarker}>
           <span className={styles.markerDot} aria-hidden="true" />
-          <div className={styles.workspaceCopy}><strong>Internal workspace</strong><span>Preview environment</span></div>
+          <div className={styles.workspaceCopy}><strong>Internal workspace</strong><span>{session ? "Authenticated session" : "Team sign-in"}</span></div>
           <ChevronDown className={styles.workspaceChevron} aria-hidden="true" />
         </div>
 
@@ -204,7 +204,7 @@ export function AdminShell({ children, session }: { children: ReactNode; session
               <Bell aria-hidden="true" />
             </Button>
             <span className={styles.topbarDivider} aria-hidden="true" />
-            <Link className={styles.accountLink} href="/admin/sign-in">
+            <div className={styles.accountLink}>
               <span className={styles.accountMark} aria-hidden="true">{session?.name.slice(0, 1).toUpperCase() ?? "—"}</span>
               <span className={styles.accountCopy}><strong>{session?.name ?? "Team account"}</strong><small>{session?.role.replaceAll("_", " ") ?? "Sign in"}</small></span>
             </Link>
@@ -214,13 +214,13 @@ export function AdminShell({ children, session }: { children: ReactNode; session
         <div className={styles.previewNotice} role="status">
           <CircleAlert aria-hidden="true" />
           <p><strong>Secure workspace</strong><span> Your team session is verified. Business modules are being connected in stages.</span></p>
-          <button type="button" onClick={async () => { try { await fetch("/api/admin/session", { method: "DELETE" }); await signOut(getFirebaseAuth()) } finally { router.replace("/admin/sign-in"); router.refresh() } }}>Sign out</button>
+          <button type="button" onClick={async () => { const response = await fetch("/api/admin/session", { method: "DELETE" }); if (!response.ok) return; await signOut(getFirebaseAuth()); router.replace("/admin/sign-in"); router.refresh() }}>Sign out</button>
         </div>
 
         <main id="main-content" className={styles.pageContent}>{children}</main>
         <footer className={styles.appFooter}>
           <span>RSD / INTERNAL OPERATIONS</span>
-          <span>PREVIEW BUILD · NO BUSINESS DATA LOADED</span>
+          <span>REEL SPAN DIGITAL · INTERNAL</span>
         </footer>
       </div>
     </div>
