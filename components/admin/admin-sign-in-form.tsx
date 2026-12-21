@@ -29,6 +29,7 @@ export function AdminSignInForm() {
       await signOut(getFirebaseAuth())
       window.location.assign('/admin')
     } catch (error) {
+      try { await signOut(getFirebaseAuth()) } catch { /* no active Firebase session to clear */ }
       setIsError(true)
       setMessage(error instanceof Error ? error.message : 'Sign-in failed. Please try again.')
       setBusy(false)
