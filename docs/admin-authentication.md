@@ -14,7 +14,7 @@
 3. Verify the owner's email.
 4. Create/download a Firebase service account credential. Keep it private.
 5. Set FIREBASE_SERVICE_ACCOUNT_JSON in local .env.local and production hosting environment. Never prefix it with NEXT_PUBLIC_, commit it, or share it in chat.
-6. Copy the owner's Firebase Auth UID. In a secure terminal, load the service-account JSON and set ADMIN_USER_UID and ADMIN_USER_ROLE=owner, then run pnpm admin:set-claims.
+6. Copy the owner's Firebase Auth UID. Keep the downloaded service-account JSON outside the repository (for example, under ~/.config/reelspan/ with file permissions 600). In a secure terminal, load it and set ADMIN_USER_UID and ADMIN_USER_ROLE=owner, then run pnpm admin:set-claims. The script does not automatically read .env.local.
 7. The provisioning script assigns active:true and the selected role, then revokes existing refresh tokens. Sign in again to receive a fresh ID token and session.
 
 ## Environment variables
