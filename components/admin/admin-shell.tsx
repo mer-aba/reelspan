@@ -207,7 +207,7 @@ export function AdminShell({ children, session }: { children: ReactNode; session
             <div className={styles.accountLink}>
               <span className={styles.accountMark} aria-hidden="true">{session?.name.slice(0, 1).toUpperCase() ?? "—"}</span>
               <span className={styles.accountCopy}><strong>{session?.name ?? "Team account"}</strong><small>{session?.role.replaceAll("_", " ") ?? "Sign in"}</small></span>
-            </Link>
+            </div>
           </div>
         </header>
 
