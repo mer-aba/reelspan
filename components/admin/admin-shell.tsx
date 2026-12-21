@@ -3,7 +3,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { signOut } from 'firebase/auth'
+import type { AdminSession } from '@/lib/admin/auth'
+import { getFirebaseAuth } from '@/lib/firebase/client'
 import {
   Activity,
   BookOpenText,
@@ -64,8 +67,9 @@ const navigationGroups = [
 
 const allNavigationItems = navigationGroups.flatMap((group) => group.items)
 
-export function AdminShell({ children }: { children: ReactNode }) {
+export function AdminShell({ children, session }: { children: ReactNode; session?: AdminSession }) {
   const pathname = usePathname()
+  const router = useRouter()
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [isNarrow, setIsNarrow] = useState(false)
@@ -93,10 +97,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <Image src="/logo-symbol.png" alt="" width={40} height={40} className={styles.brandMark} priority />
             <span className={styles.brandCopy}>reel span<span>.</span><small>OPERATIONS</small></span>
           </Link>
-          <span className={styles.previewPill}>PREVIEW ONLY</span>
+          <span className={styles.previewPill}>SECURE TEAM ACCESS</span>
         </header>
         <main id="main-content" className={styles.authMain}>{children}</main>
-        <footer className={styles.authFooter}>REEL SPAN DIGITAL LIMITED <span>INTERNAL WORKSPACE · NOT CONNECTED</span></footer>
+        <footer className={styles.authFooter}>REEL SPAN DIGITAL LIMITED <span>INTERNAL TEAM WORKSPACE</span></footer>
       </div>
     )
   }
@@ -119,7 +123,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <aside className={styles.sidebar} aria-label="Admin workspace" aria-hidden={sidebarHidden ? true : undefined} inert={sidebarHidden ? true : undefined}>
         <div className={styles.brandRow}>
           <Link href="/admin" className={styles.brand} aria-label="Reel Span Digital admin overview">
-            <span className={styles.brandMark} aria-hidden="true">RS</span>
+            <Image src="/logo-symbol.png" alt="" width={40} height={40} className={styles.brandMark} priority />
             <span className={styles.brandCopy}>reel span<span>.</span><small>OPERATIONS</small></span>
           </Link>
           <Button
@@ -169,7 +173,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
         <div className={styles.sidebarFoot}>
           <span className={styles.footIcon} aria-hidden="true"><CircleAlert /></span>
-          <div className={styles.footCopy}><strong>Firebase not connected</strong><span>Data and access are disabled</span></div>
+          <div className={styles.footCopy}><strong>{session ? "Authenticated workspace" : "Sign-in required"}</strong><span>{session ? "Your access is verified" : "Team access only"}</span></div>
         </div>
       </aside>
 
@@ -201,16 +205,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </Button>
             <span className={styles.topbarDivider} aria-hidden="true" />
             <Link className={styles.accountLink} href="/admin/sign-in">
-              <span className={styles.accountMark} aria-hidden="true">UI</span>
-              <span className={styles.accountCopy}><strong>Preview user</strong><small>Sign in</small></span>
+              <span className={styles.accountMark} aria-hidden="true">{session?.name.slice(0, 1).toUpperCase() ?? "—"}</span>
+              <span className={styles.accountCopy}><strong>{session?.name ?? "Team account"}</strong><small>{session?.role.replaceAll("_", " ") ?? "Sign in"}</small></span>
             </Link>
           </div>
         </header>
 
         <div className={styles.previewNotice} role="status">
           <CircleAlert aria-hidden="true" />
-          <p><strong>Front-end preview</strong><span> Firebase authentication, live records, and write actions are not connected.</span></p>
-          <Link href="/admin/sign-in">View sign-in <span aria-hidden="true">→</span></Link>
+          <p><strong>Secure workspace</strong><span> Your team session is verified. Business modules are being connected in stages.</span></p>
+          <button type="button" onClick={async () => { try { await fetch("/api/admin/session", { method: "DELETE" }); await signOut(getFirebaseAuth()) } finally { router.replace("/admin/sign-in"); router.refresh() } }}>Sign out</button>
         </div>
 
         <main id="main-content" className={styles.pageContent}>{children}</main>
