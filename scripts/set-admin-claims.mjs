@@ -11,7 +11,9 @@ if (!raw || !uid || !roles.includes(role)) {
   throw new Error('Set FIREBASE_SERVICE_ACCOUNT_JSON, ADMIN_USER_UID and a valid ADMIN_USER_ROLE.')
 }
 
-const app = getApps()[0] ?? initializeApp({ credential: cert(JSON.parse(raw)) })
+const serviceAccount = JSON.parse(raw)
+if (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID && serviceAccount.project_id !== process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID) throw new Error('Service-account project does not match NEXT_PUBLIC_FIREBASE_PROJECT_ID.')
+const app = getApps()[0] ?? initializeApp({ credential: cert(serviceAccount) })
 const auth = getAuth(app)
 const user = await auth.getUser(uid)
 
