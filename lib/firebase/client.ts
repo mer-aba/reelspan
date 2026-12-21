@@ -1,4 +1,5 @@
 import { getApp, getApps, initializeApp } from 'firebase/app'
+import { getAuth } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 
 const firebaseConfig = {
@@ -18,13 +19,17 @@ const requiredConfig = [
   firebaseConfig.appId,
 ]
 
-export function getFirebaseDb() {
+export function getFirebaseApp() {
   if (requiredConfig.some((value) => !value)) {
-    throw new Error(
-      'Firebase is not configured. Add the NEXT_PUBLIC_FIREBASE_* values to your local environment.',
-    )
+    throw new Error('Firebase is not configured. Add the NEXT_PUBLIC_FIREBASE_* values to your environment.')
   }
+  return getApps().length ? getApp() : initializeApp(firebaseConfig)
+}
 
-  const app = getApps().length ? getApp() : initializeApp(firebaseConfig)
-  return getFirestore(app)
+export function getFirebaseAuth() {
+  return getAuth(getFirebaseApp())
+}
+
+export function getFirebaseDb() {
+  return getFirestore(getFirebaseApp())
 }
