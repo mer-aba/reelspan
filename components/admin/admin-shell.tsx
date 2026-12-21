@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import {
   Activity,
@@ -89,7 +90,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <div className={cn('admin-root', styles.authShell)}>
         <header className={styles.authHeader}>
           <Link href="/admin" className={styles.brand} aria-label="Reel Span Digital admin preview">
-            <span className={styles.brandMark} aria-hidden="true">RS</span>
+            <Image src="/logo-symbol.png" alt="" width={40} height={40} className={styles.brandMark} priority />
             <span className={styles.brandCopy}>reel span<span>.</span><small>OPERATIONS</small></span>
           </Link>
           <span className={styles.previewPill}>PREVIEW ONLY</span>
