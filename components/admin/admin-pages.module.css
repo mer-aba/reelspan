@@ -1,0 +1,140 @@
+.page { display: flex; flex-direction: column; gap: 30px; }
+.pageHeading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.eyebrow { margin: 0 0 9px; color: var(--muted); font-size: 8px; letter-spacing: .12em; line-height: 1.4; }
+.pageEyebrow { display: flex; align-items: center; gap: 7px; }
+.pageEyebrow svg { width: 12px; height: 12px; color: var(--primary); }
+.pageTitle { max-width: 800px; margin: 0; font-size: clamp(29px, 3.2vw, 40px); font-weight: 500; letter-spacing: -.065em; line-height: 1.1; text-wrap: balance; }
+.pageDescription { max-width: 720px; margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.primaryAction { flex: 0 0 auto; }
+
+.metricsSection { display: flex; flex-direction: column; gap: 15px; }
+.sectionHeading,.panelHeading,.listPanelHead,.workflowHeading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.sectionHeading .eyebrow,.panelHeading .eyebrow,.listPanelHead .eyebrow { margin-bottom: 4px; }
+.sectionTitle { margin: 0; font-size: 21px; font-weight: 500; letter-spacing: -.045em; line-height: 1.2; }
+.dataNote { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 9px; white-space: nowrap; }
+.dataNote svg { width: 13px; height: 13px; color: var(--primary); }
+.metricGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+.metricCard { display: flex; flex-direction: column; min-height: 128px; padding: 15px 16px; border: 1px solid var(--border); background: var(--surface); }
+.metricTop { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 10px; line-height: 1.4; }
+.metricTop svg { width: 15px; height: 15px; flex: 0 0 auto; color: var(--primary); }
+.metricValue { margin-top: 12px; font-size: 26px; font-weight: 500; letter-spacing: -.05em; line-height: 1; }
+.metricDetail { margin-top: 8px; color: var(--muted); font-size: 9px; }
+.dashboardGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.dashboardPanel,.listPanel,.workflowPanel,.quickActions { min-width: 0; border: 1px solid var(--border); background: var(--background); }
+.dashboardPanel { display: flex; flex-direction: column; min-height: 250px; padding: 18px; }
+.panelHeading { align-items: center; }
+.textLink { display: inline-flex; align-items: center; gap: 7px; color: var(--primary); font-size: 10px; font-weight: 600; white-space: nowrap; }
+.textLink svg { width: 13px; height: 13px; }
+.textLink:hover { text-decoration: underline; text-underline-offset: 3px; }
+.emptyState { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 158px; padding: 20px; text-align: center; }
+.emptyIcon { display: grid; width: 33px; height: 33px; place-items: center; color: var(--primary); background: var(--surface); }
+.emptyIcon svg { width: 16px; height: 16px; }
+.emptyTitle { margin: 11px 0 4px; font-size: 16px; font-weight: 500; letter-spacing: -.025em; }
+.emptyState p { max-width: 410px; margin: 0; color: var(--muted); font-size: 10px; line-height: 1.65; }
+.quickActions { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 18px; }
+.quickActions .eyebrow { margin-bottom: 4px; }
+.quickActionList { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.quickActionList button { font-size: 10px; }
+
+.workflowPanel { padding: 15px 17px; background: var(--surface); }
+.workflowHeading { align-items: center; margin-bottom: 12px; }
+.workflowHeading > span { color: var(--muted); font-size: 9px; }
+.subheading { margin: 0; font-size: 16px; font-weight: 500; letter-spacing: -.035em; }
+.workflowList { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.workflowStep { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 9px; }
+.workflowStep > span:first-child { border: 1px solid var(--border); padding: 5px 8px; color: var(--foreground); background: var(--background); }
+.workflowArrow { color: var(--primary); }
+.listPanel { overflow: hidden; }
+.listPanelHead { padding: 17px 18px 14px; }
+.filtersRow { display: flex; align-items: center; gap: 9px; padding: 0 18px 14px; }
+.searchField { display: flex; align-items: center; gap: 8px; width: min(320px, 100%); height: 34px; padding: 0 9px; border: 1px solid var(--border); background: var(--background); }
+.searchField svg { width: 14px; height: 14px; flex: 0 0 auto; color: var(--muted); }
+.searchField input { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--foreground); background: transparent; font-size: 10px; }
+.searchField input::placeholder { color: var(--muted); opacity: 1; }
+.filtersRow button { height: 34px; font-size: 10px; }
+.tableWrap { width: 100%; overflow-x: auto; border-top: 1px solid var(--border); }
+.tableWrap table { width: 100%; min-width: 680px; border-collapse: collapse; text-align: left; }
+.tableWrap th { height: 36px; padding: 0 13px; border-bottom: 1px solid var(--border); color: var(--muted); font-family: var(--font-code), monospace; font-size: 8px; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.tableWrap td { padding: 0; }
+.tableWrap td .emptyState { min-height: 210px; }
+.supportPanel { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.referenceBlock { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; min-height: 126px; padding: 15px; border: 1px solid var(--border); background: var(--surface); }
+.referenceBlock .eyebrow { margin: 0; }
+.referenceBlock code { color: var(--foreground); font-size: 11px; overflow-wrap: anywhere; }
+.referenceBlock p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.65; }
+.referenceBlock .subtleNote { color: var(--primary); }
+.roleList { display: flex; flex-wrap: wrap; gap: 6px; }
+.roleList span { border: 1px solid var(--border); padding: 5px 7px; color: var(--foreground); background: var(--background); font-size: 9px; }
+
+.settingsNotice { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border: 1px solid var(--border); background: var(--surface); }
+.settingsNotice > svg { width: 17px; height: 17px; flex: 0 0 auto; color: var(--primary); }
+.settingsNotice p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.65; }
+.settingsNotice strong { color: var(--foreground); }
+.settingsGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+.settingCard { display: flex; align-items: flex-start; gap: 12px; min-height: 130px; padding: 15px; border: 1px solid var(--border); }
+.settingIcon { display: grid; flex: 0 0 auto; width: 31px; height: 31px; place-items: center; color: var(--primary); background: var(--surface); }
+.settingIcon svg { width: 15px; height: 15px; }
+.settingCard > div:nth-child(2) { flex: 1; min-width: 0; }
+.settingCard p { margin: 5px 0 9px; color: var(--muted); font-size: 10px; line-height: 1.55; }
+.settingCard > div:nth-child(2) > span { color: var(--primary); font-family: var(--font-code), monospace; font-size: 8px; letter-spacing: .04em; }
+.settingCard button { flex: 0 0 auto; font-size: 9px; }
+
+.signInLayout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 390px); align-items: center; gap: clamp(30px, 8vw, 110px); width: min(980px, 100%); }
+.signInIntro { max-width: 500px; }
+.signInTitle { margin: 0; font-size: clamp(34px, 4.4vw, 54px); font-weight: 500; letter-spacing: -.07em; line-height: 1.04; text-wrap: balance; }
+.signInIntro > p:not(.eyebrow) { max-width: 430px; margin: 16px 0 0; color: var(--muted); font-size: 12px; line-height: 1.75; }
+.signInFootnote { display: flex; align-items: flex-start; gap: 9px; max-width: 380px; margin-top: 30px; padding-top: 15px; border-top: 1px solid var(--border); color: var(--muted); font-size: 10px; line-height: 1.65; }
+.signInFootnote svg { width: 15px; height: 15px; flex: 0 0 auto; color: var(--primary); }
+.signInCard { padding: 25px; border: 1px solid var(--border); background: var(--surface); }
+.signInCard .eyebrow { margin-bottom: 6px; }
+.signInCardIntro { margin: 8px 0 18px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.signInFields { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.signInFields label { margin-top: 3px; color: var(--foreground); font-size: 10px; font-weight: 600; }
+.signInFields input { width: 100%; min-height: 38px; padding: 0 10px; border: 1px solid var(--border); color: var(--muted); background: var(--background); font-size: 10px; }
+.signInFields input::placeholder { color: var(--muted); opacity: 1; }
+.signInButton { width: 100%; margin-top: 8px; }
+.signInStatus { display: flex; align-items: flex-start; gap: 7px; margin: 13px 0 16px; color: var(--muted); font-size: 9px; line-height: 1.55; }
+.signInStatus svg { width: 13px; height: 13px; flex: 0 0 auto; color: var(--primary); }
+
+@media (max-width: 900px) {
+  .pageHeading { align-items: flex-start; }
+  .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quickActions { align-items: flex-start; flex-direction: column; }
+  .quickActionList { justify-content: flex-start; }
+  .signInLayout { grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 28px; }
+}
+
+@media (max-width: 680px) {
+  .page { gap: 23px; }
+  .pageHeading { flex-direction: column; }
+  .pageHeading > button { align-self: flex-start; }
+  .pageTitle { font-size: clamp(28px, 8vw, 36px); }
+  .sectionHeading { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .metricGrid { gap: 8px; }
+  .metricCard { min-height: 116px; padding: 12px; }
+  .metricTop { align-items: flex-start; font-size: 9px; }
+  .metricTop svg { width: 13px; height: 13px; }
+  .metricDetail { font-size: 8px; }
+  .dashboardGrid,.settingsGrid { grid-template-columns: minmax(0, 1fr); }
+  .dashboardPanel { min-height: 220px; padding: 14px; }
+  .panelHeading { align-items: flex-start; }
+  .listPanelHead { align-items: flex-start; flex-direction: column; gap: 8px; padding-inline: 14px; }
+  .filtersRow { padding-inline: 14px; }
+  .tableWrap table { min-width: 100%; table-layout: fixed; }
+  .tableWrap th { padding-inline: 6px; font-size: 7px; letter-spacing: .04em; white-space: normal; overflow-wrap: anywhere; }
+  .tableWrap td .emptyState { min-height: 180px; padding-inline: 10px; }
+  .tableWrap .emptyState p { max-width: 100%; }
+  .workflowPanel { padding: 13px; }
+  .workflowHeading { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .workflowList { gap: 5px; }
+  .workflowStep { gap: 5px; font-size: 8px; }
+  .workflowStep > span:first-child { padding: 4px 6px; }
+  .supportPanel { grid-template-columns: minmax(0, 1fr); }
+  .quickActionList { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr); }
+  .quickActionList button { justify-content: flex-start; }
+  .signInLayout { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .signInIntro { max-width: none; }
+  .signInTitle { font-size: clamp(32px, 9vw, 45px); }
+  .signInFootnote { margin-top: 18px; }
+  .signInCard { padding: 19px; }
+}
