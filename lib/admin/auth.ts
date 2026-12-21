@@ -2,10 +2,10 @@ import 'server-only'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getFirebaseAdminAuth } from '@/lib/firebase/admin'
+import type { AdminRole } from './roles'
 
 export const ADMIN_SESSION_COOKIE = 'rsd_admin_session'
 export const ADMIN_SESSION_MAX_AGE = 60 * 60 * 24 * 5
-export type AdminRole = 'owner' | 'administrator' | 'sales' | 'project_manager' | 'content_editor' | 'finance'
 export type AdminSession = { uid: string; email: string; name: string; role: AdminRole }
 const roles: AdminRole[] = ['owner', 'administrator', 'sales', 'project_manager', 'content_editor', 'finance']
 
