@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import styles from './admin-pages.module.css'
+import { AdminSignInForm } from './admin-sign-in-form'
 
 type AdminSection = 'enquiries' | 'clients' | 'insights' | 'quotations' | 'invoices' | 'projects' | 'tasks' | 'team' | 'activity' | 'settings'
 
@@ -262,29 +263,4 @@ function SettingsPreview() {
   )
 }
 
-export function AdminSignIn() {
-  return (
-    <div className={styles.signInLayout}>
-      <div className={styles.signInIntro}>
-        <p className={`${styles.eyebrow} font-mono`}>REEL SPAN DIGITAL / TEAM ACCESS</p>
-        <h1 className={`${styles.signInTitle} font-serif`}>A secure workspace for the work behind the work.</h1>
-        <p>Sign-in will use the existing Firebase Authentication project once its configuration is added to the application environment.</p>
-        <div className={styles.signInFootnote}><ShieldCheck aria-hidden="true" /><span>No public registration. Team access is provisioned by an authorised administrator.</span></div>
-      </div>
-      <section className={styles.signInCard} aria-labelledby="sign-in-heading">
-        <span className={`${styles.eyebrow} font-mono`}>ADMINISTRATOR & TEAM</span>
-        <h2 id="sign-in-heading" className={`${styles.sectionTitle} font-serif`}>Sign in</h2>
-        <p className={styles.signInCardIntro}>Authentication is disabled in this front-end preview.</p>
-        <fieldset className={styles.signInFields} disabled>
-          <label htmlFor="admin-email">Email address</label>
-          <input id="admin-email" type="email" autoComplete="email" placeholder="you@reelspandigital.ltd" />
-          <label htmlFor="admin-password">Password</label>
-          <input id="admin-password" type="password" autoComplete="current-password" placeholder="Enter your password" />
-          <Button disabled className={styles.signInButton}>Firebase setup required</Button>
-        </fieldset>
-        <p className={styles.signInStatus} role="status"><CircleAlert aria-hidden="true" />No credentials are checked or stored in this preview.</p>
-        <Link className={styles.textLink} href="/admin">Return to admin preview <ArrowRight aria-hidden="true" /></Link>
-      </section>
-    </div>
-  )
-}
+export function AdminSignIn() { return <AdminSignInForm /> }

@@ -86,8 +86,8 @@
 .previewNotice > svg { flex: 0 0 auto; width: 15px; height: 15px; color: var(--primary); }
 .previewNotice p { flex: 1; margin: 0; font-size: 11px; line-height: 1.5; }
 .previewNotice p strong { color: var(--foreground); font-weight: 600; }
-.previewNotice a { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 7px; color: var(--primary); font-size: 10px; font-weight: 600; }
-.previewNotice a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.previewNotice a,.previewNotice button { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 7px; border: 0; padding: 4px 0; color: var(--primary); background: transparent; font: inherit; font-size: 10px; font-weight: 600; cursor: pointer; }
+.previewNotice a:hover,.previewNotice button:hover { text-decoration: underline; text-underline-offset: 3px; }
 .pageContent { flex: 1; width: 100%; max-width: 1460px; margin: 0 auto; padding: 34px 36px 52px; }
 .appFooter { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 42px; padding: 0 36px; border-top: 1px solid var(--border); color: var(--muted); font-family: var(--font-code), monospace; font-size: 8px; letter-spacing: .09em; }
 .mobileMenuButton { display: none; }
@@ -143,7 +143,7 @@
   .accountLink { margin-left: 2px; }
   .previewNotice { align-items: flex-start; padding: 10px 16px; }
   .previewNotice p { font-size: 10px; }
-  .previewNotice a { font-size: 9px; }
+  .previewNotice a,.previewNotice button { font-size: 9px; }
   .pageContent { padding: 26px 16px 40px; }
   .appFooter { align-items: flex-start; flex-direction: column; justify-content: center; gap: 4px; padding: 10px 16px; }
 }
@@ -153,7 +153,7 @@
   .topbarTitle strong { font-size: 13px; }
   .topbarActions { gap: 5px; }
   .previewNotice { gap: 7px; }
-  .previewNotice a { white-space: nowrap; }
+  .previewNotice a,.previewNotice button { white-space: nowrap; }
   .authHeader { min-height: 66px; padding-inline: 17px; }
   .authFooter { align-items: flex-start; flex-direction: column; justify-content: center; padding-inline: 17px; }
 }

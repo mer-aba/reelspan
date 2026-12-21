@@ -61,9 +61,9 @@ service cloud.firestore {
         && data.country is string
         && data.country.size() >= 2
         && data.country.size() <= 80
-        && data.service is string
-        && data.service.size() >= 2
-        && data.service.size() <= 120
+        && data['service'] is string
+        && data['service'].size() >= 2
+        && data['service'].size() <= 120
         && data.description is string
         && data.description.size() >= 20
         && data.description.size() <= 5000
