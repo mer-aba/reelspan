@@ -6,8 +6,10 @@ import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import { signOut } from 'firebase/auth'
 import { getFirebaseAuth } from '@/lib/firebase/client'
+import { canAccessAdminNavigation } from '@/lib/admin/permissions'
+import type { AdminRole } from '@/lib/admin/roles'
 
-type AdminSession = { uid: string; email: string; name: string; role: 'owner' | 'administrator' | 'sales' | 'project_manager' | 'content_editor' | 'finance' }
+type AdminSession = { uid: string; email: string; name: string; role: AdminRole }
 import {
   Activity,
   BookOpenText,
@@ -148,7 +150,7 @@ export function AdminShell({ children, session }: { children: ReactNode; session
         </div>
 
         <nav className={styles.navigation} aria-label="Main navigation">
-          {navigationGroups.map((group) => (
+          {navigationGroups.map((group) => ({ ...group, items: group.items.filter((item) => session && canAccessAdminNavigation(session.role, item.href)) })).filter((group) => group.items.length > 0).map((group) => (
             <div className={styles.navGroup} key={group.label}>
               <p className={styles.groupLabel}>{group.label}</p>
               {group.items.map((item) => {
