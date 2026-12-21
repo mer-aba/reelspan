@@ -5,8 +5,9 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import { signOut } from 'firebase/auth'
-type AdminSession = { uid: string; email: string; name: string; role: 'owner' | 'administrator' | 'sales' | 'project_manager' | 'content_editor' | 'finance' }
 import { getFirebaseAuth } from '@/lib/firebase/client'
+
+type AdminSession = { uid: string; email: string; name: string; role: 'owner' | 'administrator' | 'sales' | 'project_manager' | 'content_editor' | 'finance' }
 import {
   Activity,
   BookOpenText,
