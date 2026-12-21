@@ -9,6 +9,7 @@ function getAdminApp() {
   let account: { project_id?: string; client_email?: string; private_key?: string }
   try { account = JSON.parse(raw) } catch { throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON must be valid JSON.') }
   if (!account.project_id || !account.client_email || !account.private_key) throw new Error('Firebase service-account JSON is incomplete.')
+  if (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID && account.project_id !== process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID) throw new Error('Firebase Admin credentials do not match the configured Firebase web project.')
   return initializeApp({ credential: cert({ projectId: account.project_id, clientEmail: account.client_email, privateKey: account.private_key.replace(/\\n/g, '\n') }) })
 }
 
