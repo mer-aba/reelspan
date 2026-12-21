@@ -14,8 +14,8 @@
 3. Verify the owner's email.
 4. Create/download a Firebase service account credential. Keep it private.
 5. Set FIREBASE_SERVICE_ACCOUNT_JSON in local .env.local and production hosting environment. Never prefix it with NEXT_PUBLIC_, commit it, or share it in chat.
-6. Copy the owner's Firebase Auth UID. Set ADMIN_USER_UID and ADMIN_USER_ROLE=owner in a secure local terminal, then run node scripts/set-admin-claims.mjs.
-7. Sign out and sign in again to refresh the Firebase ID token and receive the custom claims.
+6. Copy the owner's Firebase Auth UID. In a secure terminal, load the service-account JSON and set ADMIN_USER_UID and ADMIN_USER_ROLE=owner, then run pnpm admin:set-claims.
+7. The provisioning script assigns active:true and the selected role, then revokes existing refresh tokens. Sign in again to receive a fresh ID token and session.
 
 ## Environment variables
 Browser-safe Firebase config:
@@ -30,7 +30,7 @@ Server-only:
 - FIREBASE_SERVICE_ACCOUNT_JSON
 
 ## Roles
-Allowed roles: owner, administrator, sales, project_manager, content_editor, finance. Team users are created by an authorised operator in Firebase Authentication, email-verified, then assigned claims from a trusted environment. Never expose role assignment through a public API. Set active:false to suspend access. For immediate revocation, revoke refresh tokens and ensure protected requests verify revocation.
+Allowed roles: owner, administrator, sales, project_manager, content_editor, finance. Team users are created by an authorised operator in Firebase Authentication, email-verified, then assigned claims from a trusted environment. Never expose role assignment through a public API. Set ADMIN_USER_ACTIVE=false when running the provisioning script to suspend access; it revokes refresh tokens so existing sessions are rejected. Re-enable with ADMIN_USER_ACTIVE=true.
 
 ## Production hardening
 - Enable MFA for privileged accounts where available.
