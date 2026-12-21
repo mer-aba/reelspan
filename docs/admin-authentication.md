@@ -32,6 +32,19 @@ Server-only:
 ## Roles
 Allowed roles: owner, administrator, sales, project_manager, content_editor, finance. Team users are created by an authorised operator in Firebase Authentication, email-verified, then assigned claims from a trusted environment. Never expose role assignment through a public API. Set ADMIN_USER_ACTIVE=false when running the provisioning script to suspend access; it revokes refresh tokens so existing sessions are rejected. Re-enable with ADMIN_USER_ACTIVE=true.
 
+## Initial module permissions
+
+| Role | Allowed modules |
+|---|---|
+| Owner | All modules |
+| Administrator | All modules |
+| Sales | Enquiries, clients, quotations |
+| Project Manager | Clients, projects, tasks |
+| Content Editor | Insights |
+| Finance | Clients, quotations, invoices & receipts |
+
+The overview is available to all active team roles. Module permissions are checked in the server-rendered route, and the sidebar is filtered for usability. These permissions must also be enforced independently in every future server API/action because Firebase Admin SDK operations bypass Firestore Security Rules.
+
 ## Production hardening
 - Enable MFA for privileged accounts where available.
 - Add rate limiting to login/session endpoints at the edge/hosting layer.
