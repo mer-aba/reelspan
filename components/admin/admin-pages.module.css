@@ -93,6 +93,8 @@
 .signInFields input { width: 100%; min-height: 38px; padding: 0 10px; border: 1px solid var(--border); color: var(--muted); background: var(--background); font-size: 10px; }
 .signInFields input::placeholder { color: var(--muted); opacity: 1; }
 .signInButton { width: 100%; margin-top: 8px; }
+.signInHelp { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.signInHelp .textLink { font-size: 9px; }
 .signInStatus { display: flex; align-items: flex-start; gap: 7px; margin: 13px 0 16px; color: var(--muted); font-size: 9px; line-height: 1.55; }
 .signInStatus svg { width: 13px; height: 13px; flex: 0 0 auto; color: var(--primary); }
 
