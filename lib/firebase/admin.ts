@@ -1,0 +1,17 @@
+import 'server-only'
+import { cert, getApp, getApps, initializeApp } from 'firebase-admin/app'
+import { getAuth } from 'firebase-admin/auth'
+
+function getAdminApp() {
+  if (getApps().length) return getApp()
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON
+  if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON is not configured on the server.')
+  let account: { project_id?: string; client_email?: string; private_key?: string }
+  try { account = JSON.parse(raw) } catch { throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON must be valid JSON.') }
+  if (!account.project_id || !account.client_email || !account.private_key) throw new Error('Firebase service-account JSON is incomplete.')
+  return initializeApp({ credential: cert({ projectId: account.project_id, clientEmail: account.client_email, privateKey: account.private_key.replace(/\\n/g, '\n') }) })
+}
+
+export function getFirebaseAdminAuth() {
+  return getAuth(getAdminApp())
+}
