@@ -9,7 +9,6 @@ import { getFirebaseAuth } from '@/lib/firebase/client'
 import { canAccessAdminNavigation } from '@/lib/admin/permissions'
 import type { AdminRole } from '@/lib/admin/roles'
 
-type AdminSession = { uid: string; email: string; name: string; role: AdminRole }
 import {
   Activity,
   BookOpenText,
@@ -33,6 +32,8 @@ import {
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import styles from './admin-shell.module.css'
+
+type AdminSession = { uid: string; email: string; name: string; role: AdminRole }
 
 const navigationGroups = [
   {
