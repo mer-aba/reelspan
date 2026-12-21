@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getFirebaseAdminAuth } from '@/lib/firebase/admin'
-import { ADMIN_SESSION_COOKIE, ADMIN_SESSION_MAX_AGE } from '@/lib/admin/auth'
+import { ADMIN_EMAIL_DOMAIN, ADMIN_SESSION_COOKIE, ADMIN_SESSION_MAX_AGE } from '@/lib/admin/auth'
 
 export const runtime = 'nodejs'
 function sameOrigin(request: NextRequest) {
@@ -16,8 +16,8 @@ export async function POST(request: NextRequest) {
     if (typeof body.idToken !== 'string' || body.idToken.length < 20) return NextResponse.json({ error: 'A valid sign-in token is required.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } })
     const auth = getFirebaseAdminAuth()
     const decoded = await auth.verifyIdToken(body.idToken, true)
-    const allowed = ['owner', 'administrator', 'sales', 'project_manager', 'content_editor', 'finance']
-    if (decoded.active !== true || typeof decoded.role !== 'string' || !allowed.includes(decoded.role)) return NextResponse.json({ error: 'This account is not authorised for the admin workspace.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } })
+    const allowed = ['owner', 'administrator', 'sales', 'enquiries', 'project_manager', 'content_editor', 'finance']
+    if (!decoded.email?.toLowerCase().endsWith(ADMIN_EMAIL_DOMAIN) || decoded.active !== true || typeof decoded.role !== 'string' || !allowed.includes(decoded.role)) return NextResponse.json({ error: 'This account is not authorised for the admin workspace.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } })
     if (!decoded.email_verified) return NextResponse.json({ error: 'Verify your email address before signing in.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } })
     const cookie = await auth.createSessionCookie(body.idToken, { expiresIn: ADMIN_SESSION_MAX_AGE * 1000 })
     const response = NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })

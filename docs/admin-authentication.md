@@ -1,23 +1,70 @@
-# Reel Span admin authentication
+# Reel Span admin authentication and team provisioning
 
 ## Security model
 - Firebase Authentication Email/Password is the identity provider. Public registration is not exposed.
 - A server-only Firebase Admin SDK verifies Firebase ID tokens and issues a five-day HTTP-only session cookie.
 - Admin workspace routes verify the cookie on the server and redirect unauthorised visitors to /admin/sign-in.
-- Every session must contain server-assigned custom claims: active: true and a recognised role.
+- Every session must contain server-assigned custom claims: `active: true` and a recognised role.
+- Only verified `@reelspandigital.ltd` addresses are accepted.
 - Browsers cannot assign their own roles or custom claims.
-- Firestore rules continue to deny direct client access to private admin collections. Admin data access must use server endpoints/actions that verify the session and enforce role permissions.
+- Firestore rules deny direct client access to private admin collections. Trusted Admin SDK provisioning writes admin profiles; future admin data endpoints must verify the session and enforce role permissions.
 
-## Setup
-1. Firebase Console > Authentication > Sign-in method: enable Email/Password.
-2. Create the first owner account under Authentication > Users. Do not enable public sign-up.
-3. Verify the owner's email.
-4. Create/download a Firebase service account credential. Keep it private.
-5. Set FIREBASE_SERVICE_ACCOUNT_JSON in local .env.local and production hosting environment. Never prefix it with NEXT_PUBLIC_, commit it, or share it in chat.
-6. Copy the owner's Firebase Auth UID. Keep the downloaded service-account JSON outside the repository (for example, under ~/.config/reelspan/ with file permissions 600). In a secure terminal, load it and set ADMIN_USER_UID and ADMIN_USER_ROLE=owner, then run pnpm admin:set-claims. The script does not automatically read .env.local.
-7. The provisioning script assigns active:true and the selected role, then revokes existing refresh tokens. Sign in again to receive a fresh ID token and session.
+## Approved team accounts
+
+| Email | Role | Access |
+|---|---|---|
+| mer@reelspandigital.ltd | owner | All modules |
+| management@reelspandigital.ltd | administrator | All modules |
+| sales@reelspandigital.ltd | sales | Enquiries, clients, quotations |
+| info@reelspandigital.ltd | enquiries | Enquiries and clients |
+| legal@reelspandigital.ltd | No admin role | Mailbox only |
+
+The provisioning script deliberately restricts each role to its approved email address. The legal mailbox is not provisioned for dashboard access.
+
+## One-time Firebase setup
+1. In Firebase Console, select project `reelspanltd`.
+2. Open Authentication > Sign-in method and enable Email/Password.
+3. Do not enable public account creation in the website. Only an authorised operator should create the four approved users in Authentication > Users.
+4. Create these users using their company email addresses. Set a temporary password for each account using a secure method, or create them through the Firebase Console and use the password-reset flow to let each mailbox owner set a private password.
+5. Send/complete email verification for each account. The provisioning script refuses to activate an unverified user.
+6. For each account, copy its Firebase Authentication UID. Do not use its email as the UID.
+
+## Provision each account
+Keep the Firebase service-account JSON outside the repository (for example, `~/.config/reelspan/firebase-admin.json`) and restrict file permissions to the current user (`chmod 600`). Never commit it, put it in a `NEXT_PUBLIC_*` variable, or share it in chat.
+
+In the WSL terminal, load the service account once:
+
+```bash
+export FIREBASE_SERVICE_ACCOUNT_JSON="$(cat ~/.config/reelspan/firebase-admin.json)"
+```
+
+Then run one command per Firebase Authentication UID:
+
+```bash
+ADMIN_USER_UID="UID_FOR_MER" ADMIN_USER_ROLE="owner" pnpm admin:set-claims
+ADMIN_USER_UID="UID_FOR_MANAGEMENT" ADMIN_USER_ROLE="administrator" pnpm admin:set-claims
+ADMIN_USER_UID="UID_FOR_SALES" ADMIN_USER_ROLE="sales" pnpm admin:set-claims
+ADMIN_USER_UID="UID_FOR_INFO" ADMIN_USER_ROLE="enquiries" pnpm admin:set-claims
+```
+
+Replace each UID placeholder with the actual UID copied from Firebase Authentication. Do not run the commands with the placeholders.
+
+The script:
+- Checks the service-account project matches the app's Firebase project when the public project ID is configured.
+- Checks the UID belongs to the exact email approved for the requested role.
+- Requires email verification before activation.
+- Sets Firebase custom claims `role` and `active`.
+- Creates/updates `adminUsers/{uid}` in Firestore with the account profile and role.
+- Revokes refresh tokens so the user must sign in again.
+
+When finished, clear the service-account environment variable:
+
+```bash
+unset FIREBASE_SERVICE_ACCOUNT_JSON
+```
 
 ## Environment variables
+
 Browser-safe Firebase config:
 - NEXT_PUBLIC_FIREBASE_API_KEY
 - NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
@@ -29,21 +76,19 @@ Browser-safe Firebase config:
 Server-only:
 - FIREBASE_SERVICE_ACCOUNT_JSON
 
-## Roles
-Allowed roles: owner, administrator, sales, project_manager, content_editor, finance. Team users are created by an authorised operator in Firebase Authentication, email-verified, then assigned claims from a trusted environment. Never expose role assignment through a public API. Set ADMIN_USER_ACTIVE=false when running the provisioning script to suspend access; it revokes refresh tokens so existing sessions are rejected. Re-enable with ADMIN_USER_ACTIVE=true.
-
-## Initial module permissions
+## Roles and permissions
 
 | Role | Allowed modules |
 |---|---|
 | Owner | All modules |
 | Administrator | All modules |
 | Sales | Enquiries, clients, quotations |
-| Project Manager | Clients, projects, tasks |
-| Content Editor | Insights |
-| Finance | Clients, quotations, invoices & receipts |
+| Enquiries | Enquiries and clients |
 
-The overview is available to all active team roles. Module permissions are checked in the server-rendered route, and the sidebar is filtered for usability. These permissions must also be enforced independently in every future server API/action because Firebase Admin SDK operations bypass Firestore Security Rules.
+Additional roles remain defined for future team expansion. The overview is available to all active team roles. Module permissions are checked in the server-rendered route and the sidebar is filtered for usability. Every future server API/action must independently verify the session and role because Firebase Admin SDK operations bypass Firestore Security Rules.
+
+## Suspending an account
+To deactivate an account, run the same command with its UID and role plus `ADMIN_USER_ACTIVE=false`. This sets the custom claim and Firestore profile inactive and revokes refresh tokens. To restore access, verify the email is still valid and run again with `ADMIN_USER_ACTIVE=true`.
 
 ## Production hardening
 - Enable MFA for privileged accounts where available.
@@ -52,4 +97,3 @@ The overview is available to all active team roles. Module permissions are check
 - Configure account recovery and password-reset procedures.
 - Add server-side role checks to every data endpoint/action, not only page layouts.
 - Add audit events for sign-ins, invitations, role changes, and sensitive operations.
-- Test unauthorised, inactive, expired, revoked, and per-role access.
