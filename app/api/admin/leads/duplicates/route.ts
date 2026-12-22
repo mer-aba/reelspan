@@ -79,14 +79,14 @@ export async function POST(request: NextRequest) {
     const batchWrites: Array<(batch: FirebaseFirestore.WriteBatch) => void> = []
     for (const source of sources) {
       for (const sub of ['notes', 'interactions']) {
-        const entries = await source.ref.collection(sub).limit(200).get()
+        const entries = await source.ref.collection(sub).get()
         for (const entry of entries.docs) {
           const target = primaryRef.collection(sub).doc('merged_' + source.id + '_' + entry.id)
           batchWrites.push(batch => batch.set(target, { ...entry.data(), mergedFromLeadId: source.id, mergedFromEntryId: entry.id, mergedAt: FieldValue.serverTimestamp() }, { merge: true }))
           if (sub === 'notes') copiedNotes++; else copiedInteractions++
         }
       }
-      const enquiries = await db.collection('enquiries').where('leadId', '==', source.id).limit(300).get()
+      const enquiries = await db.collection('enquiries').where('leadId', '==', source.id).get()
       for (const enquiry of enquiries.docs) {
         batchWrites.push(batch => batch.update(enquiry.ref, { leadId: primaryId, leadReference: primaryData.reference ?? primaryId, mergedFromLeadId: source.id, updatedAt: FieldValue.serverTimestamp() }))
         relinkedEnquiries++
