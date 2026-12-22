@@ -72,7 +72,7 @@ export async function PATCH(request: NextRequest) {
     await db.runTransaction(async (transaction) => {
       const current = await transaction.get(ref)
       if (!current.exists) throw new Error('LEAD_NOT_FOUND')
-      if (current.get('mergedInto')) throw new Error('LEAD_MERGED')
+      if (current.get('mergedInto') || current.get('mergeStatus') === 'merging') throw new Error('LEAD_MERGED')
       const update: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp(), updatedBy: session.uid }
       if (body.stage !== undefined) update.stage = body.stage
       if (body.nextFollowUpAt !== undefined) update.nextFollowUpAt = body.nextFollowUpAt ? Timestamp.fromDate(new Date(`${body.nextFollowUpAt}T12:00:00.000Z`)) : null
