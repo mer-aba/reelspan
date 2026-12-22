@@ -1,9 +1,10 @@
 import type { AdminRole } from './roles'
 
-export type AdminSectionKey = 'enquiries' | 'clients' | 'insights' | 'quotations' | 'invoices' | 'projects' | 'tasks' | 'team' | 'activity' | 'settings'
+export type AdminSectionKey = 'enquiries' | 'leads' | 'clients' | 'insights' | 'quotations' | 'invoices' | 'projects' | 'tasks' | 'team' | 'activity' | 'settings'
 
 const permissions: Record<AdminSectionKey, AdminRole[]> = {
   enquiries: ['owner', 'administrator', 'sales', 'enquiries'],
+  leads: ['owner', 'administrator', 'sales', 'enquiries'],
   clients: ['owner', 'administrator', 'sales', 'enquiries', 'project_manager', 'finance'],
   insights: ['owner', 'administrator', 'content_editor'],
   quotations: ['owner', 'administrator', 'sales', 'finance'],
