@@ -6,12 +6,14 @@ import { Button } from '@/components/ui/button'
 import styles from './admin-projects.module.css'
 
 type Client = { id: string; reference: string; name: string; organisation: string }
-type Project = { id: string; reference: string; clientId: string; organisation: string; name: string; status: string; priority: string; targetDate: string; currency: string; budgetAmount: number | null; managerUid: string }\ntype Member = { uid: string; displayName: string; email: string; role: string }
+type Project = { id: string; reference: string; clientId: string; organisation: string; name: string; status: string; priority: string; targetDate: string; currency: string; budgetAmount: number | null; managerUid: string }
+type Member = { uid: string; displayName: string; email: string; role: string }
 const blank = { clientId: '', name: '', description: '', status: 'planning', priority: 'normal', startDate: '', targetDate: '', budgetAmount: '', currency: 'UGX', managerUid: '' }
 const labels: Record<string,string> = { planning: 'Planning', in_progress: 'In progress', on_hold: 'On hold', review: 'Review', completed: 'Completed', cancelled: 'Cancelled' }
 export function AdminProjects() {
   const [projects,setProjects] = useState<Project[]>([])
-  const [clients,setClients] = useState<Client[]>([])\n  const [members,setMembers] = useState<Member[]>([])
+  const [clients,setClients] = useState<Client[]>([])
+  const [members,setMembers] = useState<Member[]>([])
   const [open,setOpen] = useState(false)
   const [form,setForm] = useState(blank)
   const [loading,setLoading] = useState(true)
@@ -48,7 +50,8 @@ export function AdminProjects() {
     {open&&<form className={styles.form} onSubmit={submit}><h2>Start a client project</h2><div className={styles.grid}>
       <label>Client organisation *<select required value={form.clientId} onChange={e=>setForm({...form,clientId:e.target.value})}><option value="">Select organisation</option>{clients.map(c=><option key={c.id} value={c.id}>{c.organisation||c.name} · {c.reference}</option>)}</select></label>
       <label>Project name *<input required minLength={3} value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
-      {members.length>0&&<label>Project manager<select value={form.managerUid} onChange={e=>setForm({...form,managerUid:e.target.value})}><option value="">Assign to me</option>{members.map(m=><option key={m.uid} value={m.uid}>{m.displayName||m.email}</option>)}</select></label>}\n      <label>Status<select value={form.status} onChange={e=>setForm({...form,status:e.target.value})}><option value="planning">Planning</option><option value="in_progress">In progress</option><option value="on_hold">On hold</option><option value="review">Review</option></select></label>
+      {members.length>0&&<label>Project manager<select value={form.managerUid} onChange={e=>setForm({...form,managerUid:e.target.value})}><option value="">Assign to me</option>{members.map(m=><option key={m.uid} value={m.uid}>{m.displayName||m.email}</option>)}</select></label>}
+      <label>Status<select value={form.status} onChange={e=>setForm({...form,status:e.target.value})}><option value="planning">Planning</option><option value="in_progress">In progress</option><option value="on_hold">On hold</option><option value="review">Review</option></select></label>
       <label>Priority<select value={form.priority} onChange={e=>setForm({...form,priority:e.target.value})}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>
       <label>Start date<input type="date" value={form.startDate} onChange={e=>setForm({...form,startDate:e.target.value})}/></label>
       <label>Target date<input type="date" value={form.targetDate} onChange={e=>setForm({...form,targetDate:e.target.value})}/></label>
