@@ -9,6 +9,7 @@ import styles from './admin-leads.module.css'
 
 type Stage = 'new' | 'contacted' | 'qualified' | 'proposal_in_progress' | 'proposal_sent' | 'negotiation' | 'won' | 'lost' | 'nurturing'
 type Lead = { id: string; reference: string; name: string; organisation: string; primaryEmail: string; telephone: string; source: string; sourceType: string; service: string; budget: string; timeline: string; stage: Stage; nextFollowUpAt: string | null; lostReason: string; clientId: string | null; clientReference: string | null; createdAt: string | null }
+type DuplicatePair = { first: { id: string; reference: string; name: string; organisation: string; primaryEmail: string; telephone: string; stage: string; ownerUid: string | null; clientId: string | null; createdAt: string | null }; second: { id: string; reference: string; name: string; organisation: string; primaryEmail: string; telephone: string; stage: string; ownerUid: string | null; clientId: string | null; createdAt: string | null }; score: number; reasons: string[] }
 const stages: { value: Stage; label: string }[] = [
   { value: 'new', label: 'New' }, { value: 'contacted', label: 'Contacted' }, { value: 'qualified', label: 'Qualified' },
   { value: 'proposal_in_progress', label: 'Proposal in progress' }, { value: 'proposal_sent', label: 'Proposal sent' },
@@ -26,6 +27,12 @@ export function AdminLeads() {
   const [saving, setSaving] = useState<string | null>(null)
   const [backfilling, setBackfilling] = useState(false)
   const [notice, setNotice] = useState('')
+  const [duplicatePairs, setDuplicatePairs] = useState<DuplicatePair[]>([])
+  const [duplicatesScanned, setDuplicatesScanned] = useState<number | null>(null)
+  const [checkingDuplicates, setCheckingDuplicates] = useState(false)
+  const [selectedPair, setSelectedPair] = useState<DuplicatePair | null>(null)
+  const [primaryId, setPrimaryId] = useState('')
+  const [merging, setMerging] = useState(false)
   const router = useRouter()
 
   const load = useCallback(async () => {
@@ -55,6 +62,34 @@ export function AdminLeads() {
       await load()
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Historical enquiries could not be reconciled.') }
     finally { setBackfilling(false) }
+  }
+
+  async function reviewDuplicates() {
+    setCheckingDuplicates(true); setError(''); setNotice('')
+    try {
+      const response = await fetch('/api/admin/leads/duplicates', { cache: 'no-store' })
+      const payload = await response.json() as { pairs?: DuplicatePair[]; scanned?: number; error?: string }
+      if (!response.ok) throw new Error(payload.error ?? 'Possible duplicates could not be checked.')
+      setDuplicatePairs(Array.isArray(payload.pairs) ? payload.pairs : [])
+      setDuplicatesScanned(payload.scanned ?? 0)
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Possible duplicates could not be checked.') }
+    finally { setCheckingDuplicates(false) }
+  }
+
+  async function mergeSelected() {
+    if (!selectedPair || !primaryId) return
+    const sourceId = primaryId === selectedPair.first.id ? selectedPair.second.id : selectedPair.first.id
+    setMerging(true); setError(''); setNotice('')
+    try {
+      const response = await fetch('/api/admin/leads/duplicates', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ primaryId, sourceIds: [sourceId] }) })
+      const payload = await response.json() as { error?: string; merged?: number; copiedNotes?: number; copiedInteractions?: number; relinkedEnquiries?: number }
+      if (!response.ok) throw new Error(payload.error ?? 'Lead records could not be merged.')
+      setSelectedPair(null)
+      setNotice('Merged ' + (payload.merged ?? 1) + ' duplicate record. Preserved ' + (payload.copiedNotes ?? 0) + ' notes, ' + (payload.copiedInteractions ?? 0) + ' interactions and relinked ' + (payload.relinkedEnquiries ?? 0) + ' enquiries.')
+      await load()
+      await reviewDuplicates()
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Lead records could not be merged.') }
+    finally { setMerging(false) }
   }
 
   async function updateStage(id: string, stage: Stage) {
@@ -104,10 +139,23 @@ export function AdminLeads() {
       <label className={styles.search}><Search /><span className="sr-only">Search leads</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search lead, organisation, email or service" /></label>
       <select aria-label="Filter leads by stage" value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">All stages</option>{stages.map((stage) => <option key={stage.value} value={stage.value}>{stage.label}</option>)}</select>
       <Button variant="outline" onClick={() => void reconcileHistory()} disabled={backfilling}>{backfilling ? <LoaderCircle data-icon="inline-start" /> : <RefreshCw data-icon="inline-start" />}Import old enquiries</Button>
+      <Button variant="outline" onClick={() => void reviewDuplicates()} disabled={checkingDuplicates}>{checkingDuplicates ? "Checking…" : "Review duplicates"}</Button>
       <Button variant="outline" onClick={() => void load()} disabled={loading}>{loading ? <LoaderCircle data-icon="inline-start" /> : <RefreshCw data-icon="inline-start" />}Refresh</Button>
     </div>
     {error && <div className={styles.error} role="alert"><AlertCircle />{error}</div>}
     {notice && <div className={styles.notice} role="status">{notice}</div>}
+    {duplicatesScanned !== null && <section className={styles.duplicatePanel}><header><div><strong>Possible duplicate records</strong><small>Compared {duplicatesScanned} recent active leads. Review each match before merging.</small></div><span>{duplicatePairs.length} matches</span></header>
+      {duplicatePairs.length === 0 ? <p>No likely duplicate pairs found in the scanned leads.</p> : duplicatePairs.map(pair => <article key={pair.first.id + ':' + pair.second.id}>
+        <div><strong>{pair.first.name} <small>{pair.first.reference}</small></strong><span>{pair.first.organisation || 'No organisation'} · {pair.first.primaryEmail || pair.first.telephone || 'No contact detail'}</span></div>
+        <div className={styles.match}><strong>{pair.score}% match</strong><span>{pair.reasons.join(' · ')}</span></div>
+        <div><strong>{pair.second.name} <small>{pair.second.reference}</small></strong><span>{pair.second.organisation || 'No organisation'} · {pair.second.primaryEmail || pair.second.telephone || 'No contact detail'}</span></div>
+        <div className={styles.duplicateActions}><Link href={'/admin/leads/' + encodeURIComponent(pair.first.id)}>Open first</Link><Link href={'/admin/leads/' + encodeURIComponent(pair.second.id)}>Open second</Link><Button size="sm" variant="outline" onClick={() => { setSelectedPair(pair); setPrimaryId(pair.first.id) }}>Review merge</Button></div>
+      </article>)}
+    </section>}
+    {selectedPair && <div className={styles.mergeBackdrop}><section className={styles.mergeDialog} role="dialog" aria-modal="true" aria-labelledby="merge-title"><span>SAFE RECORD MERGE</span><h2 id="merge-title">Choose the record to keep</h2><p>The other record will be marked as merged. Its notes, interactions, enquiry links and activity history will be transferred. The original record will not be deleted.</p>
+      <label>Keep this lead<select value={primaryId} onChange={event => setPrimaryId(event.target.value)}><option value={selectedPair.first.id}>{selectedPair.first.name} · {selectedPair.first.reference}</option><option value={selectedPair.second.id}>{selectedPair.second.name} · {selectedPair.second.reference}</option></select></label>
+      <footer><Button variant="outline" disabled={merging} onClick={() => setSelectedPair(null)}>Cancel</Button><Button disabled={merging || !primaryId} onClick={() => void mergeSelected()}>{merging ? 'Merging…' : 'Confirm merge'}</Button></footer>
+    </section></div>}
     <section className={styles.tablePanel}><div className={styles.meta}><span>{loading ? 'Loading leads…' : `${filtered.length} of ${leads.length} leads`}</span><span>Website enquiries are added automatically</span></div>
       <div className={styles.scroll}><table><thead><tr><th>Lead</th><th>Interest</th><th>Source</th><th>Pipeline stage</th><th>Received</th><th /></tr></thead><tbody>
         {filtered.map((lead) => <tr key={lead.id} className={styles.clickableRow} tabIndex={0} aria-label={`Open lead ${lead.reference}`} onClick={() => router.push(`/admin/leads/${encodeURIComponent(lead.id)}`)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); router.push(`/admin/leads/${encodeURIComponent(lead.id)}`) } }}><td><Link href={`/admin/leads/${encodeURIComponent(lead.id)}`} className={styles.leadLink} onClick={(event) => event.stopPropagation()}><strong>{lead.organisation || lead.name}</strong><span>{lead.reference}</span></Link><a href={`mailto:${lead.primaryEmail}`} onClick={(event) => event.stopPropagation()}>{lead.primaryEmail}</a></td><td>{lead.service || (lead.sourceType === 'project' ? 'Project enquiry' : 'General enquiry')}<small>{lead.budget ? `Budget: ${lead.budget}` : ''}</small></td><td>{lead.sourceType === 'project' ? 'Start a Project' : lead.sourceType === 'contact' ? 'Contact Us' : sourceLabels[lead.source] ?? lead.source}</td><td onClick={(event) => event.stopPropagation()}><select aria-label={`Change stage for ${lead.reference}`} value={lead.stage} disabled={saving === lead.id} onChange={(event) => void updateStage(lead.id, event.target.value as Stage)}>{stages.map((stage) => <option key={stage.value} value={stage.value}>{stage.label}</option>)}</select>{lead.stage === 'lost' && lead.lostReason && <small>{lead.lostReason}</small>}</td><td>{lead.createdAt ? new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium' }).format(new Date(lead.createdAt)) : '—'}</td><td onClick={(event) => event.stopPropagation()}>{lead.clientId ? <Link href={`/admin/clients/${encodeURIComponent(lead.clientId)}`} aria-label="Open converted client"><ArrowUpRight /></Link> : lead.stage === 'won' ? <Button size="sm" variant="outline" disabled={saving === lead.id} onClick={() => void convertLead(lead.id)}>Convert</Button> : <Target aria-label="Prospect" />}</td></tr>)}
