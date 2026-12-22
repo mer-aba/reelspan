@@ -134,7 +134,7 @@ Supported workflow statuses:
 
 Each status change updates the enquiry's status, `updatedAt`, and `updatedBy` fields, and writes an `enquiry.status_changed` event to the private `adminActivity` collection in the same Firestore transaction. The Admin SDK bypasses Firestore Security Rules, so do not expose this collection through a public client query or add a public write rule for it.
 
-The current inbox is intentionally limited to the latest 100 records. Pagination, internal notes, assignment, client conversion, and richer activity views are subsequent workflow increments.
+The current inbox is intentionally limited to the latest 100 records. Pagination, internal notes, assignment, and richer activity views remain subsequent workflow increments. Confirmed enquiries can now be converted into client records from the enquiry detail page.
 
 ### Enquiry review and dashboard
 
@@ -143,3 +143,16 @@ The current inbox is intentionally limited to the latest 100 records. Pagination
 - The dashboard's enquiry pipeline metrics and latest six submissions are loaded from `/api/admin/overview`. The metric counts are Firestore aggregation counts; recent records link directly to their detail pages.
 - Website enquiry references are displayed in the same `RSD-ENQ-XXXXXXXX` format returned to the submitter, derived from the stored Firestore document ID.
 - The dashboard currently reports enquiry metrics only. Other operational module totals remain unavailable until their corresponding data workflows are implemented.
+
+
+## Client directory
+
+The Clients workspace reads private client records from the Firestore `clients` collection through authenticated server APIs. It supports:
+- A searchable directory with active, onboarding, and inactive status filters.
+- Manual client creation with contact name, organisation, email, telephone, country, website, and internal notes.
+- Individual client profiles with editable contact details, status management, contact actions, and source-enquiry linkage.
+- Conversion of an enquiry into a client from its detail page. Conversion creates a client record, links it back to the enquiry, changes the enquiry status to `converted`, and records an activity event in one Firestore transaction.
+- Duplicate email checks to reduce accidental duplicate client records.
+- Audit events for client creation, profile updates, and enquiry conversion.
+
+Client references currently use the stable `RSD-CLI-XXXXXXXX` format derived from the Firestore document ID. Project, quotation, invoice, and payment history will be linked as those modules become operational. All client endpoints independently verify the admin session and the caller's `clients` permission; public Firestore rules remain closed to the `clients` collection.
