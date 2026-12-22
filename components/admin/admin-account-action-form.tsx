@@ -54,7 +54,7 @@ function friendlyError(error: unknown) {
 }
 
 export function AdminAccountActionForm({ mode, oobCode, continueUrl }: Props) {
-  const validMode = mode && mode in actionCopy ? mode as ActionMode : undefined
+  const validMode = mode && Object.prototype.hasOwnProperty.call(actionCopy, mode) ? mode as ActionMode : undefined
   const [busy, setBusy] = useState(false)
   const [checking, setChecking] = useState(true)
   const [valid, setValid] = useState(false)
