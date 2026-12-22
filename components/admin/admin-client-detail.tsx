@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, AlertCircle, CheckCircle2, LoaderCircle, Save } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -31,7 +31,7 @@ export function AdminClientDetail({ id }: { id: string }) {
   }
   useEffect(() => { void load() }, [id])
 
-  async function save(event: React.FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!client) return
     setSaving(true); setError(''); setNotice('')
     try {
