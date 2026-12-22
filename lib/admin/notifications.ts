@@ -18,13 +18,13 @@ export type NotificationInput = {
 const safeHref = (href: string) => href.startsWith('/admin/') || href === '/admin' ? href : '/admin'
 
 export async function createAdminNotification(input: NotificationInput) {
-  if (!input.recipientUid || !input.sourceId || !input.dedupeKey) return
+  if (!input.recipientUid || !input.sourceId || !input.dedupeKey) return false
   const db = getFirebaseAdminDb()
   const id = createHash('sha256').update(input.dedupeKey).digest('hex').slice(0, 40)
   const ref = db.collection('adminNotifications').doc(id)
-  await db.runTransaction(async transaction => {
+  return await db.runTransaction(async transaction => {
     const existing = await transaction.get(ref)
-    if (existing.exists) return
+    if (existing.exists) return false
     transaction.create(ref, {
       recipientUid: input.recipientUid,
       type: input.type,
@@ -37,5 +37,6 @@ export async function createAdminNotification(input: NotificationInput) {
       readAt: null,
       createdAt: FieldValue.serverTimestamp(),
     })
+    return true
   })
 }
