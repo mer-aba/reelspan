@@ -44,7 +44,7 @@ function formatDate(value: string | null) {
   return Number.isNaN(date.getTime()) ? 'Date unavailable' : new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' }).format(date)
 }
 
-function statusLabel(value: EnquiryStatus) {
+function safeWebsite(value: string) {\n  try {\n    const url = new URL(value)\n    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : null\n  } catch { return null }\n}\n\nfunction statusLabel(value: EnquiryStatus) {
   return statusOptions.find((option) => option.value === value)?.label ?? 'New'
 }
 
@@ -165,7 +165,7 @@ export function AdminEnquiries() {
                 {selected.budget && <div><span>Budget</span><strong>{selected.budget}</strong></div>}
                 {selected.timeline && <div><span>Timeline</span><strong>{selected.timeline}</strong></div>}
                 {selected.country && <div><span>Country</span><strong>{selected.country}</strong></div>}
-                {selected.website && <div><span>Website</span><a href={selected.website} target="_blank" rel="noreferrer">Open website <ArrowUpRight aria-hidden="true" /></a></div>}
+                {safeWebsite(selected.website) && <div><span>Website</span><a href={safeWebsite(selected.website) ?? undefined} target="_blank" rel="noreferrer">Open website <ArrowUpRight aria-hidden="true" /></a></div>}
               </div>
               {(selected.subject || selected.description || selected.message || selected.objective) && <div className={styles.messageBlock}><span>{selected.subject || 'Enquiry message'}</span><p>{selected.message || selected.description || selected.objective}</p></div>}
               <label className={styles.detailStatusField}>Update status<select value={selected.status} disabled={savingId === selected.id} onChange={(event) => void updateStatus(selected, event.target.value as EnquiryStatus)}>{statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
