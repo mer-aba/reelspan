@@ -28,11 +28,11 @@ import {
   Target,
   Users,
   UsersRound,
-  Bell,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import styles from './admin-shell.module.css'
+import { AdminNotificationBell } from './admin-notification-bell'
 
 type AdminSession = { uid: string; email: string; name: string; role: AdminRole }
 
@@ -66,6 +66,7 @@ const navigationGroups = [
     items: [
       { label: 'Team', href: '/admin/team', icon: UsersRound },
       { label: 'Activity', href: '/admin/activity', icon: Activity },
+      { label: 'Notifications', href: '/admin/notifications', icon: Bell },
       { label: 'Settings', href: '/admin/settings', icon: Settings2 },
     ],
   },
