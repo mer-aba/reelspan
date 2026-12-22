@@ -105,3 +105,28 @@ The intended workspace includes:
 6. Add reporting, imports/exports, and advanced automation after core workflows are stable.
 
 This sequence prioritises a reliable source of truth over a broad UI that appears connected but stores disconnected or duplicated data.
+
+
+## Operations subdomain
+
+The internal workspace is served from `operations.reelspandigital.ltd` while the public website remains on `reelspandigital.ltd`. Both hostnames use the same Next.js application and deployment. `proxy.ts` redirects the operations hostname root (`/`) to the existing protected `/admin` route. Existing `/admin/*` links and `/api/admin/*` endpoints continue to work unchanged.
+
+Deployment checklist:
+1. Add `operations.reelspandigital.ltd` as an additional custom domain on the same hosting project that serves `reelspandigital.ltd`.
+2. In Cloudflare DNS, create the exact CNAME/target record requested by the hosting provider. Do not guess the target; it depends on the selected host. If the provider requires DNS verification, add its TXT record too.
+3. Set `OPERATIONS_HOSTNAME=operations.reelspandigital.ltd` in the deployment environment and redeploy.
+4. Confirm HTTPS is active for the operations hostname before team sign-in.
+5. Test login, refresh, API requests, and sign-out on the operations hostname. The existing HTTP-only session cookie is host-only and will be issued for the operations hostname; it is not shared with unrelated subdomains.
+6. Keep Firebase authorized domains and any configured email action/continue URLs aligned with the deployed hostnames where Firebase requires them.
+
+Do not publish the operations hostname in the public navigation. Access remains protected by the existing Firebase session, verified company email, active custom claim, and server-side module permissions. DNS alone does not provide security.
+
+## Implemented in the CRM platform branch
+
+- The operations hostname root redirects to `/admin`.
+- A role-protected Leads module lists leads, filters by stage, and records stage changes.
+- Public website submissions call a same-origin server endpoint after the enquiry document is persisted. The server re-reads the enquiry and creates or links a lead transactionally. The browser cannot supply arbitrary lead fields to the lead collection.
+- Repeated submissions from the same normalised email are linked to an existing lead rather than creating another lead.
+- Lead stages include new, contacted, qualified, proposal in progress, proposal sent, negotiation, won, lost, and nurturing. A lost reason is required when marking a lead lost.
+
+The client contact subcollection, richer lead detail/assignment/follow-up controls, lead-to-client conversion, and links to project/finance records remain subsequent implementation work. This sequence prioritises a reliable source of truth over a broad UI that appears connected but stores disconnected or duplicated data.
