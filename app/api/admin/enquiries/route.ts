@@ -25,7 +25,7 @@ function serializeTimestamp(value: unknown) {
 function serializeEnquiry(id: string, data: DocumentData) {
   return {
     id,
-    reference: typeof data.reference === 'string' ? data.reference : id,
+    reference: typeof data.reference === 'string' && data.reference.startsWith('RSD-ENQ-') ? data.reference : `RSD-ENQ-${id.slice(0, 8).toUpperCase()}`,
     type: data.type === 'project' ? 'project' : 'contact',
     name: typeof data.name === 'string' ? data.name : 'Unnamed contact',
     email: typeof data.email === 'string' ? data.email : '',

@@ -18,6 +18,7 @@ import {
 import styles from './admin-pages.module.css'
 import { AdminSignInForm } from './admin-sign-in-form'
 import { AdminEnquiries } from './admin-enquiries'
+import { AdminOverviewLive } from './admin-overview-live'
 
 type AdminSection = 'enquiries' | 'clients' | 'insights' | 'quotations' | 'invoices' | 'projects' | 'tasks' | 'team' | 'activity' | 'settings'
 
@@ -89,7 +90,7 @@ export function isAdminSection(section: string): section is AdminSection {
   return Object.prototype.hasOwnProperty.call(sectionContent, section)
 }
 
-function PageHeading({ title, area, description, action, Icon }: { title: string; area: string; description: string; action?: string; Icon: LucideIcon }) {
+function PageHeading({ title, area, description, action, Icon }: { title: string; area: string; description: string; action: string; Icon: LucideIcon }) {
   return (
     <div className={styles.pageHeading}>
       <div>
@@ -97,9 +98,9 @@ function PageHeading({ title, area, description, action, Icon }: { title: string
         <h1 className={`${styles.pageTitle} font-serif`}>{title}</h1>
         <p className={styles.pageDescription}>{description}</p>
       </div>
-      {action && <Button disabled title="This action will be enabled after Firebase setup" className={styles.primaryAction}>
+      <Button disabled title="This action will be enabled after Firebase setup" className={styles.primaryAction}>
         <Plus data-icon="inline-start" aria-hidden="true" />{action}
-      </Button>}
+      </Button>
     </div>
   )
 }
@@ -114,74 +115,7 @@ function EmptyState({ title, description }: { title: string; description: string
   )
 }
 
-export function AdminOverview() {
-  const metrics: { label: string; detail: string; icon: LucideIcon }[] = [
-    { label: 'New enquiries', detail: 'Live inbox count', icon: Inbox },
-    { label: 'Awaiting response', detail: 'Follow-up queue', icon: CircleAlert },
-    { label: 'Quotations awaiting decision', detail: 'Client response needed', icon: FileText },
-    { label: 'Active projects', detail: 'Current delivery work', icon: ListChecks },
-    { label: 'Overdue tasks', detail: 'Requires attention', icon: CalendarClock },
-    { label: 'Upcoming milestones', detail: 'Next delivery dates', icon: ShieldCheck },
-  ]
-
-  return (
-    <div className={styles.page}>
-      <div className={styles.pageHeading}>
-        <div>
-          <p className={`${styles.eyebrow} font-mono`}>BUSINESS OPERATIONS / OVERVIEW</p>
-          <h1 className={`${styles.pageTitle} font-serif`}>A clearer view of the work.</h1>
-          <p className={styles.pageDescription}>Your operational snapshot will reflect real enquiries, documents, and delivery records once the existing Firebase project is connected.</p>
-        </div>
-        <Button disabled title="Quick actions will be enabled after Firebase setup" className={styles.primaryAction}>
-          <Plus data-icon="inline-start" aria-hidden="true" />Quick action
-        </Button>
-      </div>
-
-      <section className={styles.metricsSection} aria-labelledby="metrics-heading">
-        <div className={styles.sectionHeading}>
-          <div><p className={`${styles.eyebrow} font-mono`}>LIVE WORKLOAD</p><h2 id="metrics-heading" className={`${styles.sectionTitle} font-serif`}>Operational snapshot</h2></div>
-          <span className={styles.dataNote}><CircleAlert aria-hidden="true" />Waiting for Firebase data</span>
-        </div>
-        <div className={styles.metricGrid}>
-          {metrics.map(({ label, detail, icon: Icon }) => (
-            <article className={styles.metricCard} key={label}>
-              <div className={styles.metricTop}><span>{label}</span><Icon aria-hidden="true" /></div>
-              <strong className={`${styles.metricValue} font-serif`} aria-label={`${label}: unavailable`}>—</strong>
-              <span className={styles.metricDetail}>{detail} · not connected</span>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <div className={styles.dashboardGrid}>
-        <section className={styles.dashboardPanel} aria-labelledby="activity-heading">
-          <div className={styles.panelHeading}>
-            <div><p className={`${styles.eyebrow} font-mono`}>AUDIT TRAIL</p><h2 id="activity-heading" className={`${styles.sectionTitle} font-serif`}>Recent activity</h2></div>
-            <Link href="/admin/activity" className={styles.textLink}>Activity log <ArrowRight aria-hidden="true" /></Link>
-          </div>
-          <EmptyState title="Nothing to show yet" description="Recent business activity will appear here after the authenticated data connection is in place." />
-        </section>
-
-        <section className={styles.dashboardPanel} aria-labelledby="tasks-heading">
-          <div className={styles.panelHeading}>
-            <div><p className={`${styles.eyebrow} font-mono`}>PERSONAL WORK QUEUE</p><h2 id="tasks-heading" className={`${styles.sectionTitle} font-serif`}>My assigned tasks</h2></div>
-            <Link href="/admin/tasks" className={styles.textLink}>View tasks <ArrowRight aria-hidden="true" /></Link>
-          </div>
-          <EmptyState title="No task data loaded" description="Your assigned tasks, due dates, and review items will be drawn from the live project records." />
-        </section>
-      </div>
-
-      <section className={styles.quickActions} aria-labelledby="quick-actions-heading">
-        <div><p className={`${styles.eyebrow} font-mono`}>SHORTCUTS</p><h2 id="quick-actions-heading" className={`${styles.sectionTitle} font-serif`}>Common actions</h2></div>
-        <div className={styles.quickActionList}>
-          <Button variant="outline" disabled title="Available after Firebase setup"><Plus data-icon="inline-start" aria-hidden="true" />Create an enquiry</Button>
-          <Button variant="outline" disabled title="Available after Firebase setup"><Plus data-icon="inline-start" aria-hidden="true" />Prepare a quotation</Button>
-          <Button variant="outline" disabled title="Available after Firebase setup"><Plus data-icon="inline-start" aria-hidden="true" />Start a project</Button>
-        </div>
-      </section>
-    </div>
-  )
-}
+export function AdminOverview() { return <AdminOverviewLive /> }
 
 export function AdminSectionPage({ section }: { section: AdminSection }) {
   const config = sectionContent[section]

@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { AlertCircle, ArrowUpRight, LoaderCircle, RefreshCw, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import styles from './admin-enquiries.module.css'
@@ -61,8 +63,8 @@ export function AdminEnquiries() {
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [savingId, setSavingId] = useState<string | null>(null)
+  const router = useRouter()
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -80,6 +82,7 @@ export function AdminEnquiries() {
   }, [])
 
   useEffect(() => { void load() }, [load])
+  useEffect(() => { const value = new URLSearchParams(window.location.search).get('status'); if (value && statusOptions.some((option) => option.value === value)) setStatusFilter(value) }, [])
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase()
@@ -90,7 +93,6 @@ export function AdminEnquiries() {
     })
   }, [items, query, statusFilter])
 
-  const selected = items.find((item) => item.id === selectedId) ?? null
 
   async function updateStatus(item: Enquiry, status: EnquiryStatus) {
     if (status === item.status) return
@@ -143,11 +145,11 @@ export function AdminEnquiries() {
               <thead><tr><th>Enquiry</th><th>Contact</th><th>Type</th><th>Status</th><th>Received</th></tr></thead>
               <tbody>
                 {filtered.map((item) => (
-                  <tr key={item.id} className={selectedId === item.id ? styles.selectedRow : undefined}>
-                    <td><button type="button" className={styles.recordButton} onClick={() => setSelectedId(item.id)}><strong>{item.name}</strong><span>{item.reference}</span></button></td>
-                    <td><a className={styles.contactLink} href={`mailto:${encodeURIComponent(item.email)}`}>{item.email}</a><span className={styles.secondary}>{item.organisation || '—'}</span></td>
+                  <tr key={item.id} className={styles.clickableRow} onClick={() => router.push(`/admin/enquiries/${encodeURIComponent(item.id)}`)} onKeyDown={(event) => { if (event.key === "Enter") router.push(`/admin/enquiries/${encodeURIComponent(item.id)}`) }} tabIndex={0}>
+                    <td><Link href={`/admin/enquiries/${encodeURIComponent(item.id)}`} className={styles.recordButton}><strong>{item.name}</strong><span>{item.reference}</span><em>View details <ArrowUpRight aria-hidden="true" /></em></Link></td>
+                    <td><a className={styles.contactLink} href={`mailto:${encodeURIComponent(item.email)}`} onClick={(event) => event.stopPropagation()}>{item.email}</a><span className={styles.secondary}>{item.organisation || '—'}</span></td>
                     <td><span className={styles.typeTag}>{item.type === 'project' ? 'Project' : 'Contact'}</span></td>
-                    <td><select aria-label={`Status for ${item.name}`} className={styles.statusSelect} value={item.status} disabled={savingId === item.id} onChange={(event) => void updateStatus(item, event.target.value as EnquiryStatus)}>{statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>{savingId === item.id && <span className={styles.saving}>Saving…</span>}</td>
+                    <td onClick={(event) => event.stopPropagation()}><select aria-label={`Status for ${item.name}`} className={styles.statusSelect} value={item.status} disabled={savingId === item.id} onChange={(event) => void updateStatus(item, event.target.value as EnquiryStatus)}>{statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>{savingId === item.id && <span className={styles.saving}>Saving…</span>}</td>
                     <td className={styles.dateCell}>{formatDate(item.createdAt)}</td>
                   </tr>
                 ))}
@@ -157,30 +159,7 @@ export function AdminEnquiries() {
           </div>
         </section>
 
-        <aside className={styles.detailPanel} aria-label="Enquiry details">
-          {selected ? (
-            <>
-              <div className={styles.detailTop}><div><p className={styles.eyebrow}>ENQUIRY DETAILS</p><h2>{selected.name}</h2><span>{selected.reference}</span></div><button type="button" className={styles.closeDetail} onClick={() => setSelectedId(null)} aria-label="Close enquiry details">×</button></div>
-              <span className={styles.detailStatus}>{statusLabel(selected.status)}</span>
-              <div className={styles.detailFields}>
-                <div><span>Email</span><a href={`mailto:${encodeURIComponent(selected.email)}`}>{selected.email}</a></div>
-                {selected.telephone && <div><span>Telephone</span><a href={`tel:${encodeURIComponent(selected.telephone)}`}>{selected.telephone}</a></div>}
-                {selected.organisation && <div><span>Organisation</span><strong>{selected.organisation}</strong></div>}
-                <div><span>Received</span><strong>{formatDate(selected.createdAt)}</strong></div>
-                {selected.service && <div><span>Service</span><strong>{selected.service}</strong></div>}
-                {selected.topic && <div><span>Topic</span><strong>{selected.topic}</strong></div>}
-                {selected.budget && <div><span>Budget</span><strong>{selected.budget}</strong></div>}
-                {selected.timeline && <div><span>Timeline</span><strong>{selected.timeline}</strong></div>}
-                {selected.country && <div><span>Country</span><strong>{selected.country}</strong></div>}
-                {safeWebsite(selected.website) && <div><span>Website</span><a href={safeWebsite(selected.website) ?? undefined} target="_blank" rel="noreferrer">Open website <ArrowUpRight aria-hidden="true" /></a></div>}
-              </div>
-              {(selected.subject || selected.description || selected.message || selected.objective) && <div className={styles.messageBlock}><span>{selected.subject || 'Enquiry message'}</span><p>{selected.message || selected.description || selected.objective}</p></div>}
-              <label className={styles.detailStatusField}>Update status<select value={selected.status} disabled={savingId === selected.id} onChange={(event) => void updateStatus(selected, event.target.value as EnquiryStatus)}>{statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-            </>
-          ) : (
-            <div className={styles.detailEmpty}><span>SELECT AN ENQUIRY</span><strong>Review the details</strong><p>Choose a record from the inbox to view its message and contact information.</p></div>
-          )}
-        </aside>
+
       </div>
     </div>
   )

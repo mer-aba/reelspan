@@ -135,3 +135,11 @@ Supported workflow statuses:
 Each status change updates the enquiry's status, `updatedAt`, and `updatedBy` fields, and writes an `enquiry.status_changed` event to the private `adminActivity` collection in the same Firestore transaction. The Admin SDK bypasses Firestore Security Rules, so do not expose this collection through a public client query or add a public write rule for it.
 
 The current inbox is intentionally limited to the latest 100 records. Pagination, internal notes, assignment, client conversion, and richer activity views are subsequent workflow increments.
+
+### Enquiry review and dashboard
+
+- The enquiry inbox rows open a dedicated full-page record at `/admin/enquiries/[id]`; each row also displays a visible View details link.
+- The detail page retrieves the individual document through the authenticated `/api/admin/enquiries/[id]` endpoint. It separates the original submission, contact information, processing instructions, recommended next action, current status, and record metadata.
+- The dashboard's enquiry pipeline metrics and latest six submissions are loaded from `/api/admin/overview`. The metric counts are Firestore aggregation counts; recent records link directly to their detail pages.
+- Website enquiry references are displayed in the same `RSD-ENQ-XXXXXXXX` format returned to the submitter, derived from the stored Firestore document ID.
+- The dashboard currently reports enquiry metrics only. Other operational module totals remain unavailable until their corresponding data workflows are implemented.
