@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
         message: `${data.title ?? data.reference ?? 'A task'} · due ${dueDate}`,
         href: '/admin/tasks', sourceType: 'task', sourceId: doc.id,
         dedupeKey: `reminder:task:${doc.id}:${overdue ? 'overdue' : dueDate}`,
-      }).then(() => { created++ }))
+      }).then(didCreate => { if (didCreate) created++ }))
     }
 
     for (const doc of milestones.docs) {
