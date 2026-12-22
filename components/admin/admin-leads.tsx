@@ -1,0 +1,86 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import { AlertCircle, ArrowUpRight, LoaderCircle, RefreshCw, Search, Target } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import styles from './admin-leads.module.css'
+
+type Stage = 'new' | 'contacted' | 'qualified' | 'proposal_in_progress' | 'proposal_sent' | 'negotiation' | 'won' | 'lost' | 'nurturing'
+type Lead = { id: string; reference: string; name: string; organisation: string; primaryEmail: string; telephone: string; source: string; sourceType: string; service: string; budget: string; timeline: string; stage: Stage; nextFollowUpAt: string | null; lostReason: string; clientId: string | null; clientReference: string | null; createdAt: string | null }
+const stages: { value: Stage; label: string }[] = [
+  { value: 'new', label: 'New' }, { value: 'contacted', label: 'Contacted' }, { value: 'qualified', label: 'Qualified' },
+  { value: 'proposal_in_progress', label: 'Proposal in progress' }, { value: 'proposal_sent', label: 'Proposal sent' },
+  { value: 'negotiation', label: 'Negotiation' }, { value: 'won', label: 'Won' }, { value: 'lost', label: 'Lost' }, { value: 'nurturing', label: 'Nurturing' },
+]
+const label = (stage: Stage) => stages.find((item) => item.value === stage)?.label ?? 'New'
+
+export function AdminLeads() {
+  const [leads, setLeads] = useState<Lead[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState('all')
+  const [saving, setSaving] = useState<string | null>(null)
+  const [notice, setNotice] = useState('')
+
+  const load = useCallback(async () => {
+    setLoading(true); setError('')
+    try {
+      const response = await fetch('/api/admin/leads', { cache: 'no-store' })
+      const payload = await response.json() as { leads?: Lead[]; error?: string }
+      if (!response.ok) throw new Error(payload.error ?? 'Could not load leads.')
+      setLeads(Array.isArray(payload.leads) ? payload.leads : [])
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not load leads.') }
+    finally { setLoading(false) }
+  }, [])
+  useEffect(() => { void load() }, [load])
+
+  const filtered = useMemo(() => {
+    const term = query.trim().toLowerCase()
+    return leads.filter((lead) => (filter === 'all' || lead.stage === filter) && (!term || [lead.reference, lead.name, lead.organisation, lead.primaryEmail, lead.service].join(' ').toLowerCase().includes(term)))
+  }, [leads, query, filter])
+
+  async function updateStage(id: string, stage: Stage) {
+    const lead = leads.find((item) => item.id === id)
+    if (!lead || lead.stage === stage) return
+    let lostReason = lead.lostReason
+    if (stage === 'lost' && !lostReason) {
+      const reason = window.prompt('Why was this lead lost?')
+      if (!reason?.trim()) return
+      lostReason = reason.trim()
+    }
+    setSaving(id); setError(''); setNotice('')
+    try {
+      const response = await fetch('/api/admin/leads', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, stage, ...(stage === 'lost' ? { lostReason } : {}) }) })
+      const payload = await response.json() as { lead?: Lead; error?: string }
+      if (!response.ok || !payload.lead) throw new Error(payload.error ?? 'Lead could not be updated.')
+      setLeads((items) => items.map((item) => item.id === id ? payload.lead! : item))
+      setNotice(`${lead.reference} moved to ${label(stage)}.`)
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Lead could not be updated.') }
+    finally { setSaving(null) }
+  }
+
+  const counts = stages.slice(0, 6).map((stage) => ({ ...stage, count: leads.filter((lead) => lead.stage === stage.value).length }))
+  return <div className={styles.module}>
+    <div className={styles.summary}>
+      <div><span>OPEN LEADS</span><strong>{loading ? '—' : leads.filter((lead) => !['won', 'lost'].includes(lead.stage)).length}</strong><small>Active sales opportunities</small></div>
+      <div><span>WON</span><strong>{loading ? '—' : leads.filter((lead) => lead.stage === 'won').length}</strong><small>Converted opportunities</small></div>
+      <div><span>FOLLOW-UP DUE</span><strong>{loading ? '—' : leads.filter((lead) => lead.nextFollowUpAt && new Date(lead.nextFollowUpAt) < new Date()).length}</strong><small>Past-due follow-ups</small></div>
+    </div>
+    <div className={styles.pipeline}>{counts.map((stage) => <div key={stage.value}><span>{stage.label}</span><strong>{stage.count}</strong></div>)}</div>
+    <div className={styles.toolbar}>
+      <label className={styles.search}><Search /><span className="sr-only">Search leads</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search lead, organisation, email or service" /></label>
+      <select aria-label="Filter leads by stage" value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">All stages</option>{stages.map((stage) => <option key={stage.value} value={stage.value}>{stage.label}</option>)}</select>
+      <Button variant="outline" onClick={() => void load()} disabled={loading}>{loading ? <LoaderCircle data-icon="inline-start" /> : <RefreshCw data-icon="inline-start" />}Refresh</Button>
+    </div>
+    {error && <div className={styles.error} role="alert"><AlertCircle />{error}</div>}
+    {notice && <div className={styles.notice} role="status">{notice}</div>}
+    <section className={styles.tablePanel}><div className={styles.meta}><span>{loading ? 'Loading leads…' : `${filtered.length} of ${leads.length} leads`}</span><span>Website enquiries are added automatically</span></div>
+      <div className={styles.scroll}><table><thead><tr><th>Lead</th><th>Interest</th><th>Source</th><th>Pipeline stage</th><th>Received</th><th /></tr></thead><tbody>
+        {filtered.map((lead) => <tr key={lead.id}><td><strong>{lead.organisation || lead.name}</strong><span>{lead.reference}</span><a href={`mailto:${lead.primaryEmail}`}>{lead.primaryEmail}</a></td><td>{lead.service || (lead.sourceType === 'project' ? 'Project enquiry' : 'General enquiry')}<small>{lead.budget ? `Budget: ${lead.budget}` : ''}</small></td><td>{lead.sourceType === 'project' ? 'Start a Project' : 'Contact Us'}</td><td><select aria-label={`Change stage for ${lead.reference}`} value={lead.stage} disabled={saving === lead.id} onChange={(event) => void updateStage(lead.id, event.target.value as Stage)}>{stages.map((stage) => <option key={stage.value} value={stage.value}>{stage.label}</option>)}</select>{lead.stage === 'lost' && lead.lostReason && <small>{lead.lostReason}</small>}</td><td>{lead.createdAt ? new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium' }).format(new Date(lead.createdAt)) : '—'}</td><td>{lead.clientId ? <Link href={`/admin/clients/${encodeURIComponent(lead.clientId)}`} aria-label="Open converted client"><ArrowUpRight /></Link> : <Target aria-label="Prospect" />}</td></tr>)}
+        {!loading && filtered.length === 0 && <tr><td colSpan={6}><div className={styles.empty}><Target /><strong>{leads.length ? 'No matching leads' : 'No leads yet'}</strong><span>New Contact Us and Start a Project submissions will appear here after successful submission.</span></div></td></tr>}
+      </tbody></table></div>
+    </section>
+  </div>
+}
