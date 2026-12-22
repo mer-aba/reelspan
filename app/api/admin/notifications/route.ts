@@ -15,7 +15,8 @@ export async function GET() {
     const db = getFirebaseAdminDb()
     const snapshot = await db.collection('adminNotifications')
       .where('recipientUid', '==', session.uid)
-      .limit(100)
+      .orderBy('createdAt', 'desc')
+      .limit(50)
       .get()
     const allNotifications = snapshot.docs.map(doc => {
       const data = doc.data()
@@ -30,7 +31,7 @@ export async function GET() {
       }
     }).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
     const unreadCount = allNotifications.filter(item => !item.read).length
-    const notifications = allNotifications.slice(0, 50)
+    const notifications = allNotifications
     return NextResponse.json({ notifications, unreadCount }, { headers: { 'Cache-Control': 'no-store' } })
   } catch {
     return fail('Notifications could not be loaded.', 500)
@@ -47,11 +48,14 @@ export async function PATCH(request: NextRequest) {
     const db = getFirebaseAdminDb()
     const collection = db.collection('adminNotifications')
     if (body.markAll === true) {
-      const snapshot = await collection.where('recipientUid', '==', session.uid).limit(400).get()
-      const batch = db.batch()
-      snapshot.docs.filter(doc => doc.get('readAt') == null).forEach(doc => batch.update(doc.ref, { readAt: FieldValue.serverTimestamp() }))
-      await batch.commit()
-      return NextResponse.json({ updated: snapshot.size }, { headers: { 'Cache-Control': 'no-store' } })
+      const snapshot = await collection.where('recipientUid', '==', session.uid).get()
+      const unreadDocs = snapshot.docs.filter(doc => doc.get('readAt') == null)
+      for (let offset = 0; offset < unreadDocs.length; offset += 400) {
+        const batch = db.batch()
+        unreadDocs.slice(offset, offset + 400).forEach(doc => batch.update(doc.ref, { readAt: FieldValue.serverTimestamp() }))
+        await batch.commit()
+      }
+      return NextResponse.json({ updated: unreadDocs.length }, { headers: { 'Cache-Control': 'no-store' } })
     }
     if (typeof body.id !== 'string' || !body.id || body.id.length > 128 || body.id.includes('/')) return fail('Choose a valid notification.', 400)
     const ref = collection.doc(body.id)
