@@ -39,6 +39,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       website: typeof data.website === 'string' ? data.website : '',
       message: typeof data.message === 'string' ? data.message : '',
       status: typeof data.status === 'string' ? data.status : 'new',
+      clientId: typeof data.clientId === 'string' ? data.clientId : null,
+      clientReference: typeof data.clientReference === 'string' ? data.clientReference : null,
       createdAt: timestamp(data.createdAt),
       updatedAt: timestamp(data.updatedAt),
     }
