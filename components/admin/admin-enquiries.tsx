@@ -83,6 +83,7 @@ export function AdminEnquiries() {
   }, [])
 
   useEffect(() => { void load() }, [load])
+  useEffect(() => { const value = new URLSearchParams(window.location.search).get('status'); if (value && statusOptions.some((option) => option.value === value)) setStatusFilter(value) }, [])
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase()
