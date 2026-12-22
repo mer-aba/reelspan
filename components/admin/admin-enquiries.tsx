@@ -63,7 +63,6 @@ export function AdminEnquiries() {
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [savingId, setSavingId] = useState<string | null>(null)
   const router = useRouter()
 
@@ -94,7 +93,6 @@ export function AdminEnquiries() {
     })
   }, [items, query, statusFilter])
 
-  const selected = items.find((item) => item.id === selectedId) ?? null
 
   async function updateStatus(item: Enquiry, status: EnquiryStatus) {
     if (status === item.status) return
