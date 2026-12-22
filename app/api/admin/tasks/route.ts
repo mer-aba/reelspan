@@ -144,7 +144,7 @@ export async function PATCH(request: NextRequest) {
       await createAdminNotification({
         recipientUid: body.assigneeUid, type: 'task_assigned', title: 'Task assigned to you',
         message: 'You have been assigned a task.', href: '/admin/tasks', sourceType: 'task', sourceId: body.id,
-        dedupeKey: `task:reassigned:${body.id}:${body.assigneeUid}:${Date.now()}`,
+        dedupeKey: `task:reassigned:${body.id}:${body.assigneeUid}:${new Date().toISOString().slice(0, 10)}`,
       }).catch(() => undefined)
     }
     const saved = await ref.get()
