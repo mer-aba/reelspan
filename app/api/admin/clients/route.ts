@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { FieldValue, Timestamp } from 'firebase-admin/firestore'
+import { FieldValue, Timestamp, type DocumentData } from 'firebase-admin/firestore'
 import { getFirebaseAdminDb } from '@/lib/firebase/admin'
 import { getCurrentAdminSession } from '@/lib/admin/auth'
 import { canAccessAdminSection } from '@/lib/admin/permissions'
@@ -11,7 +11,7 @@ const statuses = ['active', 'onboarding', 'inactive'] as const
 function fail(message: string, status: number) {
   return NextResponse.json({ error: message }, { status, headers: { 'Cache-Control': 'no-store' } })
 }
-function serialize(id: string, data: FirebaseFirestore.DocumentData) {
+function serialize(id: string, data: DocumentData) {
   const date = (value: unknown) => value instanceof Timestamp ? value.toDate().toISOString() : null
   return {
     id,
