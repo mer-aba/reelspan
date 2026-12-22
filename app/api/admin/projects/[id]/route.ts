@@ -24,7 +24,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const data = doc.data() ?? {}
     const [milestones, tasks] = await Promise.all([
       ref.collection('milestones').orderBy('createdAt', 'asc').limit(200).get(),
-      db.collection('tasks').where('projectId', '==', id).orderBy('createdAt', 'desc').limit(200).get()
+      db.collection('tasks').where('projectId', '==', id).limit(200).get()
     ])
     return NextResponse.json({
       project: { id: doc.id, reference: data.reference ?? id, clientId: data.clientId ?? '', clientReference: data.clientReference ?? '', organisation: data.organisation ?? '', name: data.name ?? '', description: data.description ?? '', status: statuses.includes(data.status) ? data.status : 'planning', priority: data.priority ?? 'normal', managerUid: data.managerUid ?? '', startDate: data.startDate ?? '', targetDate: data.targetDate ?? '', budgetAmount: data.budgetAmount ?? null, currency: data.currency ?? 'UGX', createdAt: iso(data.createdAt), updatedAt: iso(data.updatedAt) },
