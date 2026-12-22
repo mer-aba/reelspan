@@ -118,3 +118,20 @@ To deactivate an account, run the same command with its UID and role plus `ADMIN
 - Configure account recovery and password-reset procedures.
 - Add server-side role checks to every data endpoint/action, not only page layouts.
 - Add audit events for sign-ins, invitations, role changes, and sensitive operations.
+
+## Enquiries management
+
+The Enquiries workspace reads the latest 100 documents from the existing Firestore `enquiries` collection through the authenticated server API at `/api/admin/enquiries`. It supports search, status filtering, record details, and status updates. Public website submissions remain create-only under the Firestore client rules; administrative reads and updates use the Firebase Admin SDK and therefore require independent server-side session and role checks.
+
+Supported workflow statuses:
+- `new`
+- `under_review`
+- `awaiting_information`
+- `preparing_quotation`
+- `quotation_sent`
+- `converted`
+- `closed`
+
+Each status change updates the enquiry's status, `updatedAt`, and `updatedBy` fields, and writes an `enquiry.status_changed` event to the private `adminActivity` collection in the same Firestore transaction. The Admin SDK bypasses Firestore Security Rules, so do not expose this collection through a public client query or add a public write rule for it.
+
+The current inbox is intentionally limited to the latest 100 records. Pagination, internal notes, assignment, client conversion, and richer activity views are subsequent workflow increments.

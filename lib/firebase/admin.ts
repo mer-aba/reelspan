@@ -1,6 +1,7 @@
 import 'server-only'
 import { cert, getApp, getApps, initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
+import { getFirestore } from 'firebase-admin/firestore'
 
 function getAdminApp() {
   if (getApps().length) return getApp()
@@ -15,4 +16,8 @@ function getAdminApp() {
 
 export function getFirebaseAdminAuth() {
   return getAuth(getAdminApp())
+}
+
+export function getFirebaseAdminDb() {
+  return getFirestore(getAdminApp())
 }
