@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { AlertCircle, ArrowUpRight, LoaderCircle, RefreshCw, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import styles from './admin-enquiries.module.css'
@@ -64,6 +65,7 @@ export function AdminEnquiries() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [savingId, setSavingId] = useState<string | null>(null)
+  const router = useRouter()
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -144,11 +146,11 @@ export function AdminEnquiries() {
               <thead><tr><th>Enquiry</th><th>Contact</th><th>Type</th><th>Status</th><th>Received</th></tr></thead>
               <tbody>
                 {filtered.map((item) => (
-                  <tr key={item.id} className={selectedId === item.id ? styles.selectedRow : undefined}>
+                  <tr key={item.id} className={styles.clickableRow} onClick={() => router.push(`/admin/enquiries/${encodeURIComponent(item.id)}`)} onKeyDown={(event) => { if (event.key === "Enter") router.push(`/admin/enquiries/${encodeURIComponent(item.id)}`) }} tabIndex={0}>
                     <td><Link href={`/admin/enquiries/${encodeURIComponent(item.id)}`} className={styles.recordButton}><strong>{item.name}</strong><span>{item.reference}</span><em>View details <ArrowUpRight aria-hidden="true" /></em></Link></td>
                     <td><a className={styles.contactLink} href={`mailto:${encodeURIComponent(item.email)}`}>{item.email}</a><span className={styles.secondary}>{item.organisation || '—'}</span></td>
                     <td><span className={styles.typeTag}>{item.type === 'project' ? 'Project' : 'Contact'}</span></td>
-                    <td><select aria-label={`Status for ${item.name}`} className={styles.statusSelect} value={item.status} disabled={savingId === item.id} onChange={(event) => void updateStatus(item, event.target.value as EnquiryStatus)}>{statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>{savingId === item.id && <span className={styles.saving}>Saving…</span>}</td>
+                    <td onClick={(event) => event.stopPropagation()}><select aria-label={`Status for ${item.name}`} className={styles.statusSelect} value={item.status} disabled={savingId === item.id} onChange={(event) => void updateStatus(item, event.target.value as EnquiryStatus)}>{statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>{savingId === item.id && <span className={styles.saving}>Saving…</span>}</td>
                     <td className={styles.dateCell}>{formatDate(item.createdAt)}</td>
                   </tr>
                 ))}
