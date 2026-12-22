@@ -17,7 +17,7 @@ export async function GET() {
       .where('recipientUid', '==', session.uid)
       .limit(100)
       .get()
-    const notifications = snapshot.docs.map(doc => {
+    const allNotifications = snapshot.docs.map(doc => {
       const data = doc.data()
       return {
         id: doc.id,
@@ -28,8 +28,10 @@ export async function GET() {
         read: data.readAt !== null && data.readAt !== undefined,
         createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate().toISOString() : null,
       }
-    }).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')).slice(0, 50)
-    return NextResponse.json({ notifications, unreadCount: notifications.filter(item => !item.read).length }, { headers: { 'Cache-Control': 'no-store' } })
+    }).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+    const unreadCount = allNotifications.filter(item => !item.read).length
+    const notifications = allNotifications.slice(0, 50)
+    return NextResponse.json({ notifications, unreadCount }, { headers: { 'Cache-Control': 'no-store' } })
   } catch {
     return fail('Notifications could not be loaded.', 500)
   }
