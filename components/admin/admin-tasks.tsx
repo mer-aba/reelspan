@@ -4,7 +4,8 @@ import {AlertCircle,ListChecks,Plus,RefreshCw} from 'lucide-react'
 import {Button} from '@/components/ui/button'
 import styles from './admin-tasks.module.css'
 type Project={id:string;reference:string;name:string;organisation:string}
-type Task={id:string;reference:string;title:string;description:string;projectId:string;projectReference:string;organisation:string;dueDate:string;priority:string;status:string;assigneeUid:string}\ntype Member={uid:string;displayName:string;email:string;role:string}
+type Task={id:string;reference:string;title:string;description:string;projectId:string;projectReference:string;organisation:string;dueDate:string;priority:string;status:string;assigneeUid:string}
+type Member={uid:string;displayName:string;email:string;role:string}
 const blank={title:'',description:'',projectId:'',dueDate:'',priority:'normal',assigneeUid:''}
 export function AdminTasks(){const[tasks,setTasks]=useState<Task[]>([]),[projects,setProjects]=useState<Project[]>([]),[members,setMembers]=useState<Member[]>([]),[form,setForm]=useState(blank),[open,setOpen]=useState(false),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState('')
 const load=useCallback(async()=>{setLoading(true);try{const[a,b,c]=await Promise.all([fetch('/api/admin/tasks',{cache:'no-store'}),fetch('/api/admin/projects',{cache:'no-store'}),fetch('/api/admin/team',{cache:'no-store'})]);const[x,y]=await Promise.all([a.json(),b.json()]);if(!a.ok||!b.ok)throw new Error(x.error??y.error??'Could not load tasks.');setTasks(x.tasks??[]);setProjects(y.projects??[]);if(c.ok){const z=await c.json();setMembers(z.members??[])}else setMembers([])}catch(e){setError(e instanceof Error?e.message:'Could not load tasks.')}finally{setLoading(false)}},[])
