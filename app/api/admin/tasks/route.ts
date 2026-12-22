@@ -146,7 +146,7 @@ export async function PATCH(request: NextRequest) {
       await createAdminNotification({
         recipientUid: body.assigneeUid, type: 'task_assigned', title: 'Task assigned to you',
         message: 'You have been assigned a task.', href: '/admin/tasks', sourceType: 'task', sourceId: body.id,
-        dedupeKey: `task:reassigned:${body.id}:${body.assigneeUid}:${new Date().toISOString().slice(0, 10)}`,
+        dedupeKey: `task:reassigned:${activity.id}:${body.assigneeUid}`,
       }).catch(() => undefined)
     }
     if (typeof body.status === 'string' && taskCreatorUid && taskCreatorUid !== session.uid) {
@@ -154,7 +154,7 @@ export async function PATCH(request: NextRequest) {
         recipientUid: taskCreatorUid, type: 'task_updated', title: 'Task status updated',
         message: `A task status was changed to ${body.status.replaceAll('_', ' ')}.`,
         href: '/admin/tasks', sourceType: 'task', sourceId: body.id,
-        dedupeKey: `task:status:${body.id}:${body.status}:${new Date().toISOString().slice(0, 10)}`,
+        dedupeKey: `task:status:${activity.id}:${body.status}`,
       }).catch(() => undefined)
     }
     const saved = await ref.get()
