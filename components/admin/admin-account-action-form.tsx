@@ -102,8 +102,7 @@ export function AdminAccountActionForm({ mode, oobCode, continueUrl }: Props) {
     return () => { active = false }
   }, [validMode, oobCode])
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function completeAction() {
     if (!validMode || !oobCode || !valid) return
     setBusy(true)
     setError('')
@@ -122,6 +121,11 @@ export function AdminAccountActionForm({ mode, oobCode, continueUrl }: Props) {
     } finally {
       setBusy(false)
     }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void completeAction()
   }
 
   const title = validMode ? actionCopy[validMode] : undefined
@@ -161,14 +165,14 @@ export function AdminAccountActionForm({ mode, oobCode, continueUrl }: Props) {
             ) : valid ? (
               <>
                 {accountEmail ? <p className={styles.signInCardIntro}><strong>{accountEmail}</strong></p> : null}
-                <Button type="button" className={styles.signInButton} disabled={busy} onClick={() => void handleSubmit(new Event('submit') as unknown as FormEvent<HTMLFormElement>)}>{busy ? 'Processing…' : title?.button}</Button>
+                <Button type="button" className={styles.signInButton} disabled={busy} onClick={() => void completeAction()}>{busy ? 'Processing…' : title?.button}</Button>
               </>
             ) : null}
             {error ? <p className={styles.signInStatus} role="alert" data-error="true"><CircleAlert aria-hidden="true" />{error}</p> : null}
           </>
         )}
         <Link className={styles.textLink} href="/admin/sign-in">Return to admin sign in <ArrowRight aria-hidden="true" /></Link>
-        {continueUrl?.startsWith('/') ? <Link className={styles.textLink} href={continueUrl}>Return to your previous page <ArrowRight aria-hidden="true" /></Link> : null}
+        {continueUrl?.startsWith('/') && !continueUrl.startsWith('//') ? <Link className={styles.textLink} href={continueUrl}>Return to your previous page <ArrowRight aria-hidden="true" /></Link> : null}
       </section>
     </div>
   )
