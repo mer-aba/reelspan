@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 const fail = (message: string, status: number) => NextResponse.json({ error: message }, { status, headers: { 'Cache-Control': 'no-store' } })
 const clean = (value: unknown) => typeof value === 'string' ? value.trim().toLowerCase().replace(/\s+/g, ' ') : ''
 const email = (value: unknown) => clean(value)
-const phone = (value: unknown) => typeof value === 'string' ? value.replace(/\D/g, '').replace(/^0+/, '').slice(-12) : ''
+const phone = (value: unknown) => { if (typeof value !== 'string') return ''; let digits = value.replace(/\D/g, ''); if (digits.startsWith('256') && digits.length >= 12) digits = digits.slice(3); else if (digits.startsWith('211') && digits.length >= 12) digits = digits.slice(3); return digits.replace(/^0+/, '').slice(-10) }
 const name = (value: unknown) => clean(value).replace(/[^a-z0-9 ]/g, '').replace(/\b(ltd|limited|company|co)\b/g, '').trim()
 const iso = (value: unknown) => value instanceof Timestamp ? value.toDate().toISOString() : null
 
