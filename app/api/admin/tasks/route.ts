@@ -86,13 +86,6 @@ export async function POST(request: NextRequest) {
         dedupeKey: `task:assigned:${ref.id}:${assigneeUid}`,
       }).catch(() => undefined)
     }
-    if (typeof body.assigneeUid === 'string' && body.assigneeUid && body.assigneeUid !== previousAssigneeUid && body.assigneeUid !== session.uid) {
-      await createAdminNotification({
-        recipientUid: body.assigneeUid, type: 'task_assigned', title: 'Task assigned to you',
-        message: 'You have been assigned a task.', href: '/admin/tasks', sourceType: 'task', sourceId: body.id,
-        dedupeKey: `task:reassigned:${body.id}:${body.assigneeUid}:${Date.now()}`,
-      }).catch(() => undefined)
-    }
     const saved = await ref.get()
     return NextResponse.json({ task: serialise(saved.id, saved.data() ?? {}) }, { status: 201, headers: { 'Cache-Control': 'no-store' } })
   } catch {
@@ -147,6 +140,13 @@ export async function PATCH(request: NextRequest) {
         createdAt: FieldValue.serverTimestamp(),
       })
     })
+    if (typeof body.assigneeUid === 'string' && body.assigneeUid && body.assigneeUid !== previousAssigneeUid && body.assigneeUid !== session.uid) {
+      await createAdminNotification({
+        recipientUid: body.assigneeUid, type: 'task_assigned', title: 'Task assigned to you',
+        message: 'You have been assigned a task.', href: '/admin/tasks', sourceType: 'task', sourceId: body.id,
+        dedupeKey: `task:reassigned:${body.id}:${body.assigneeUid}:${Date.now()}`,
+      }).catch(() => undefined)
+    }
     const saved = await ref.get()
     return NextResponse.json({ task: serialise(saved.id, saved.data() ?? {}) }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
