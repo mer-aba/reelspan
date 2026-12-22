@@ -63,6 +63,27 @@ When finished, clear the service-account environment variable:
 unset FIREBASE_SERVICE_ACCOUNT_JSON
 ```
 
+## Branded email-verification experience
+
+The admin app uses one shared Firebase account-action handler at `/admin/account-action`. Firebase appends action parameters such as `mode`, `oobCode`, `apiKey`, `continueUrl`, and `lang`. The handler supports:
+- `verifyEmail`: checks the one-time code and only applies it after the user clicks the confirmation button.
+- `resetPassword`: validates the code, collects a new password, and completes the reset with Firebase.
+- `recoverEmail`: lets the account owner explicitly revert an unauthorised email-address change.
+- `verifyAndChangeEmail`: confirms a requested new email address where Firebase issues this action operation.
+
+The separate `/admin/security/mfa-notification` page provides branded security guidance for people who receive a multi-factor enrolment notification. Firebase's built-in MFA enrolment email is a notification rather than an action-code workflow; it does not have a corresponding `mode` for the custom action handler.
+
+For local development:
+1. In Firebase Console, open Authentication > Settings > Authorized domains and confirm `localhost` is present.
+2. Open Authentication > Templates.
+3. Edit each action email template (Email address verification, Password reset, and Email address change), choose **Customize action URL**, and set it to `http://localhost:3000/admin/account-action`. Firebase documents that the custom action URL is shared across the project's account-management email templates.
+4. Under **Customize domain**, retain the verified Reel Span custom sender domain already configured in Firebase. Keep the sender name as `Reel Span Digital` and use the configured Firebase no-reply sender. No Zoho SMTP integration is required.
+5. Save and test each action with a dedicated test account. Do not use an active production administrator account to test password resets or email changes.
+
+Firebase's built-in email service supports sender name, From address/domain, reply-to, and subject customisation. With the built-in sender, only the password-reset message body is editable; the verification, email-change, and MFA notification bodies remain Firebase-managed. See the Firebase documentation for [custom account-management emails](https://firebase.google.com/docs/auth/customize-auth-emails) and [custom action handlers](https://firebase.google.com/docs/auth/custom-email-handler).
+
+For a production deployment, replace the localhost action URL with the final HTTPS admin URL and ensure that domain is authorised in Firebase Authentication before sending production emails.
+
 ## Environment variables
 
 Browser-safe Firebase config:
