@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { AlertCircle, ArrowUpRight, LoaderCircle, Plus, RefreshCw, Search, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -38,7 +38,7 @@ export function AdminClients() {
     return clients.filter((client) => (filter === 'all' || client.status === filter) && (!term || [client.reference, client.name, client.organisation, client.email, client.telephone, client.country].join(' ').toLowerCase().includes(term)))
   }, [clients, query, filter])
 
-  async function createClient(event: React.FormEvent<HTMLFormElement>) {
+  async function createClient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError(''); setNotice('')
     try {
       const response = await fetch('/api/admin/clients', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) })
