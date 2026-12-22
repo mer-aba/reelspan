@@ -16,7 +16,7 @@ The collection is server-only. All reads and mutations pass through authenticate
 
 The protected `/api/admin/notifications/reminders` endpoint scans due and overdue tasks, milestones and CRM follow-ups. Vercel Cron invokes it daily; configure `CRON_SECRET` in the deployment environment. The endpoint requires an exact Bearer token match and uses deterministic daily reminder keys. Task reminders go to the assignee (or creator fallback), milestone reminders go to the project manager, and lead follow-ups go to the lead owner.
 
-The daily Vercel schedule is UTC 06:00 (09:00 East Africa Time). Manual invocation is possible with the same Bearer token.
+The daily Vercel schedule is UTC 06:00 (09:00 East Africa Time). Manual invocation is possible with the same Bearer token. Deploy the notification history composite index using `firebase deploy --only firestore:indexes` after confirming the Firebase project target.
 
 ## Operational notes
 
