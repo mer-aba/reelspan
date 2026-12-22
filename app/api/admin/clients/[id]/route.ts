@@ -57,7 +57,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       const duplicate = await db.collection('clients').where('email', '==', update.email).limit(2).get()
       if (duplicate.docs.some((item) => item.id !== id)) return fail('Another client already uses this email address.', 409)
     }
-    await ref.update(update)
+    const activityRef = db.collection('adminActivity').doc()
+    await db.runTransaction(async (transaction) => {
+      const current = await transaction.get(ref)
+      if (!current.exists) throw new Error('CLIENT_NOT_FOUND')
+      transaction.update(ref, update)
+      transaction.create(activityRef, { type: 'client.updated', clientId: id, clientReference: current.get('reference') ?? id, changedFields: Object.keys(update).filter((key) => key !== 'updatedAt' && key !== 'updatedBy'), actorUid: session.uid, actorEmail: session.email, actorName: session.name, createdAt: FieldValue.serverTimestamp() })
+    })
     const saved = await ref.get()
     return NextResponse.json({ client: serialize(saved.id, saved.data() ?? {}) }, { headers: { 'Cache-Control': 'no-store' } })
   } catch { return fail('Client changes could not be saved.', 500) }
