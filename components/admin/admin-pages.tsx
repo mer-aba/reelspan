@@ -12,6 +12,7 @@ import {
   Search,
   Settings2,
   ShieldCheck,
+  Target,
   Users,
   type LucideIcon,
 } from 'lucide-react'
@@ -19,9 +20,10 @@ import styles from './admin-pages.module.css'
 import { AdminSignInForm } from './admin-sign-in-form'
 import { AdminEnquiries } from './admin-enquiries'
 import { AdminClients } from './admin-clients'
+import { AdminLeads } from './admin-leads'
 import { AdminOverviewLive } from './admin-overview-live'
 
-type AdminSection = 'enquiries' | 'clients' | 'insights' | 'quotations' | 'invoices' | 'projects' | 'tasks' | 'team' | 'activity' | 'settings'
+type AdminSection = 'enquiries' | 'leads' | 'clients' | 'insights' | 'quotations' | 'invoices' | 'projects' | 'tasks' | 'team' | 'activity' | 'settings'
 
 type SectionConfig = {
   title: string
@@ -42,6 +44,11 @@ const sectionContent: Record<AdminSection, SectionConfig> = {
     title: 'Enquiries', area: 'CRM / INBOX', description: 'Review new website enquiries, assign follow-ups, and move opportunities through your sales pipeline.', action: 'New enquiry', icon: Inbox,
     columns: ['Enquiry', 'Contact', 'Type', 'Status', 'Received'], emptyTitle: 'Your enquiry inbox is ready', emptyDescription: 'Existing Contact and Start a Project submissions will appear here after Firebase is connected. No sample enquiries are shown.',
     workflow: ['New', 'Under review', 'Awaiting information', 'Preparing quotation', 'Quotation sent', 'Accepted / declined'],
+  },
+  leads: {
+    title: 'Leads', area: 'CRM / PIPELINE', description: 'Qualify website enquiries, manage opportunities, and keep the next commercial action visible.', action: 'New lead', icon: Target,
+    columns: ['Lead', 'Organisation', 'Interest', 'Stage', 'Next follow-up'], emptyTitle: 'No leads yet', emptyDescription: 'Website enquiries will be added to the lead pipeline automatically.',
+    workflow: ['New', 'Contacted', 'Qualified', 'Proposal in progress', 'Proposal sent', 'Negotiation', 'Won / Lost / Nurturing'],
   },
   clients: {
     title: 'Clients', area: 'CRM / DIRECTORY', description: 'Keep client contacts, organisations, conversations, documents, and project history together.', action: 'Add client', icon: Users,
@@ -121,6 +128,15 @@ export function AdminOverview() { return <AdminOverviewLive /> }
 export function AdminSectionPage({ section }: { section: AdminSection }) {
   const config = sectionContent[section]
   const Icon = config.icon
+
+  if (section === 'leads') {
+    return (
+      <div className={styles.page}>
+        <PageHeading title={config.title} area={config.area} description={config.description} Icon={Icon} />
+        <AdminLeads />
+      </div>
+    )
+  }
 
   if (section === 'clients') {
     return (

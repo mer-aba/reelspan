@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, AlertCircle, CheckCircle2, LoaderCircle, Save } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { AdminClientContacts } from './admin-client-contacts'
 import styles from './admin-client-detail.module.css'
 
 type Client = { id: string; reference: string; name: string; organisation: string; email: string; telephone: string; country: string; website: string; notes: string; status: 'active' | 'onboarding' | 'inactive'; sourceEnquiryId: string | null; sourceEnquiryReference: string | null; createdAt: string | null; updatedAt: string | null }
@@ -76,5 +77,6 @@ export function AdminClientDetail({ id }: { id: string }) {
       </form>
       <aside className={styles.card}><span className={styles.eyebrow}>RELATIONSHIP RECORD</span><div className={styles.meta}><span>Client reference</span><strong>{client.reference}</strong></div><div className={styles.meta}><span>Created</span><strong>{client.createdAt ? new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(client.createdAt)) : '—'}</strong></div><div className={styles.meta}><span>Last updated</span><strong>{client.updatedAt ? new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(client.updatedAt)) : '—'}</strong></div>{client.sourceEnquiryId && <div className={styles.meta}><span>Converted from enquiry</span><Link href={`/admin/enquiries/${encodeURIComponent(client.sourceEnquiryId)}`}>{client.sourceEnquiryReference || 'Open source enquiry'}</Link></div>}<div className={styles.actions}><a href={`mailto:${client.email}`}>Email client</a>{client.telephone && <a href={`tel:${client.telephone}`}>Call client</a>}</div><p className={styles.note}>Client records are private to authorised team members. Project, quotation and invoice history will be linked as those modules become operational.</p></aside>
     </div>
+    <AdminClientContacts clientId={id} />
   </div>
 }
