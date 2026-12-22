@@ -1,10 +1,20 @@
-import { AdminVerifyEmailForm } from '@/components/admin/admin-verify-email-form'
+import { AdminAccountActionForm } from '@/components/admin/admin-account-action-form'
 
 type Props = {
-  searchParams: Promise<{ mode?: string; oobCode?: string }>
+  searchParams: Promise<{
+    mode?: string
+    oobCode?: string
+    continueUrl?: string
+  }>
 }
 
 export default async function AdminVerifyEmailPage({ searchParams }: Props) {
   const params = await searchParams
-  return <AdminVerifyEmailForm mode={params.mode} oobCode={params.oobCode} />
+  return (
+    <AdminAccountActionForm
+      mode={params.mode}
+      oobCode={params.oobCode}
+      continueUrl={params.continueUrl}
+    />
+  )
 }
