@@ -89,7 +89,7 @@ export function isAdminSection(section: string): section is AdminSection {
   return Object.prototype.hasOwnProperty.call(sectionContent, section)
 }
 
-function PageHeading({ title, area, description, action, Icon }: { title: string; area: string; description: string; action: string; Icon: LucideIcon }) {
+function PageHeading({ title, area, description, action, Icon }: { title: string; area: string; description: string; action?: string; Icon: LucideIcon }) {
   return (
     <div className={styles.pageHeading}>
       <div>
@@ -97,9 +97,9 @@ function PageHeading({ title, area, description, action, Icon }: { title: string
         <h1 className={`${styles.pageTitle} font-serif`}>{title}</h1>
         <p className={styles.pageDescription}>{description}</p>
       </div>
-      <Button disabled title="This action will be enabled after Firebase setup" className={styles.primaryAction}>
+      {action && <Button disabled title="This action will be enabled after Firebase setup" className={styles.primaryAction}>
         <Plus data-icon="inline-start" aria-hidden="true" />{action}
-      </Button>
+      </Button>}
     </div>
   )
 }
@@ -190,7 +190,7 @@ export function AdminSectionPage({ section }: { section: AdminSection }) {
   if (section === 'enquiries') {
     return (
       <div className={styles.page}>
-        <PageHeading title={config.title} area={config.area} description={config.description} action="Website submissions" Icon={Icon} />
+        <PageHeading title={config.title} area={config.area} description={config.description} Icon={Icon} />
         <AdminEnquiries />
       </div>
     )
