@@ -27,6 +27,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const leadSnapshot = await transaction.get(leadRef)
       if (!leadSnapshot.exists) throw new Error('LEAD_NOT_FOUND')
       const lead = leadSnapshot.data() ?? {}
+      if (lead.mergedInto || lead.mergeStatus === 'merging') throw new Error('LEAD_MERGED')
       if (typeof lead.clientId === 'string') return { clientId: lead.clientId, reference: lead.clientReference ?? '', alreadyConverted: true }
       if (lead.stage !== 'won') throw new Error('LEAD_NOT_WON')
       const email = typeof lead.primaryEmail === 'string' ? lead.primaryEmail.trim().toLowerCase() : ''
@@ -63,6 +64,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   } catch (error) {
     const message = error instanceof Error ? error.message : ''
     if (message === 'LEAD_NOT_FOUND') return fail('Lead not found.', 404)
+    if (message === 'LEAD_MERGED') return fail('This lead was merged. Open the surviving lead record.', 410)
     if (message === 'LEAD_NOT_WON') return fail('Move this lead to Won before converting it into a client.', 409)
     if (message === 'INVALID_EMAIL') return fail('Add a valid primary email before converting this lead.', 400)
     if (message === 'CLIENT_ALREADY_EXISTS') return fail('A client with this email already exists. Review the existing client before proceeding.', 409)

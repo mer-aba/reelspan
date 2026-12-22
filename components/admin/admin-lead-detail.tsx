@@ -47,6 +47,7 @@ export function AdminLeadDetail({ id }: { id: string }) {
     try {
       const response = await fetch('/api/admin/leads/' + encodeURIComponent(id), { cache: 'no-store' })
       const payload = await response.json()
+      if (response.status === 410 && typeof payload.mergedInto === 'string') { router.replace('/admin/leads/' + encodeURIComponent(payload.mergedInto)); return }
       if (!response.ok) throw new Error(payload.error ?? 'Lead could not be loaded.')
       setLead(payload.lead)
       setTimeline(payload.timeline ?? [])
