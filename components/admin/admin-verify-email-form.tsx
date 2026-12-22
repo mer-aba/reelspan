@@ -64,7 +64,7 @@ export function AdminVerifyEmailForm({ mode, oobCode }: Props) {
             <CheckCircle2 aria-hidden="true" style={{ width: 30, height: 30, color: 'var(--primary)', margin: '12px 0' }} />
             <h2 id="verify-heading" className={`${styles.sectionTitle} font-serif`}>Email verified</h2>
             <p className={styles.signInCardIntro}>{email ? `${email} is now verified.` : 'Your company email address is now verified.'} You can return to the admin sign-in page.</p>
-            <Button asChild className={styles.signInButton}><Link href="/admin/sign-in">Continue to sign in <ArrowRight data-icon="inline-end" aria-hidden="true" /></Link></Button>
+            <Button type="button" className={styles.signInButton} onClick={() => window.location.assign('/admin/sign-in')}>Continue to sign in <ArrowRight data-icon="inline-end" aria-hidden="true" /></Button>
           </>
         ) : (
           <>
