@@ -44,7 +44,14 @@ function formatDate(value: string | null) {
   return Number.isNaN(date.getTime()) ? 'Date unavailable' : new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium', timeStyle: 'short' }).format(date)
 }
 
-function safeWebsite(value: string) {\n  try {\n    const url = new URL(value)\n    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : null\n  } catch { return null }\n}\n\nfunction statusLabel(value: EnquiryStatus) {
+function safeWebsite(value: string) {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : null
+  } catch { return null }
+}
+
+function statusLabel(value: EnquiryStatus) {
   return statusOptions.find((option) => option.value === value)?.label ?? 'New'
 }
 
