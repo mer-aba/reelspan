@@ -112,10 +112,12 @@ export async function PATCH(request: NextRequest) {
     const ref = db.collection('tasks').doc(body.id)
     const activity = db.collection('adminActivity').doc()
     let previousAssigneeUid = ''
+    let taskCreatorUid = ''
     await db.runTransaction(async transaction => {
       const current = await transaction.get(ref)
       if (!current.exists) throw new Error('NOT_FOUND')
       previousAssigneeUid = current.get('assigneeUid') ?? ''
+      taskCreatorUid = current.get('createdBy') ?? ''
       const update: FirebaseFirestore.UpdateData<FirebaseFirestore.DocumentData> = {
         updatedAt: FieldValue.serverTimestamp(), updatedBy: session.uid,
       }
@@ -145,6 +147,14 @@ export async function PATCH(request: NextRequest) {
         recipientUid: body.assigneeUid, type: 'task_assigned', title: 'Task assigned to you',
         message: 'You have been assigned a task.', href: '/admin/tasks', sourceType: 'task', sourceId: body.id,
         dedupeKey: `task:reassigned:${body.id}:${body.assigneeUid}:${new Date().toISOString().slice(0, 10)}`,
+      }).catch(() => undefined)
+    }
+    if (typeof body.status === 'string' && taskCreatorUid && taskCreatorUid !== session.uid) {
+      await createAdminNotification({
+        recipientUid: taskCreatorUid, type: 'task_updated', title: 'Task status updated',
+        message: `A task status was changed to ${body.status.replaceAll('_', ' ')}.`,
+        href: '/admin/tasks', sourceType: 'task', sourceId: body.id,
+        dedupeKey: `task:status:${body.id}:${body.status}:${new Date().toISOString().slice(0, 10)}`,
       }).catch(() => undefined)
     }
     const saved = await ref.get()
