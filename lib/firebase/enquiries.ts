@@ -36,8 +36,10 @@ export type ProjectEnquiryInput = {
 export type EnquiryInput = ContactEnquiryInput | ProjectEnquiryInput
 
 /**
- * Public website submissions can create an enquiry only. Firestore rules deny
- * public reads, updates and deletes. Admin access will be implemented separately.
+ * The public form creates only the private enquiry record. It then asks the
+ * same-origin server to create/link a lead from that persisted record. Lead
+ * creation is idempotent; a transient automation failure never loses the
+ * enquiry or falsely reports that the form submission itself failed.
  */
 export async function submitEnquiry(input: EnquiryInput): Promise<string> {
   const db = getFirebaseDb()
@@ -50,6 +52,17 @@ export async function submitEnquiry(input: EnquiryInput): Promise<string> {
     status: 'new',
     createdAt: serverTimestamp(),
   })
+
+  try {
+    const response = await fetch('/api/public/enquiries/lead', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enquiryId: enquiryRef.id }),
+    })
+    if (!response.ok) console.error('Enquiry was saved, but automatic lead creation needs retrying.')
+  } catch {
+    console.error('Enquiry was saved, but automatic lead creation could not be reached.')
+  }
 
   return `RSD-ENQ-${enquiryRef.id.slice(0, 8).toUpperCase()}`
 }
