@@ -22,7 +22,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const timestamp = (value: unknown) => value instanceof Timestamp ? value.toDate().toISOString() : null
     const enquiry = {
       id: document.id,
-      reference: typeof data.reference === 'string' ? data.reference : document.id,
+      reference: typeof data.reference === 'string' && data.reference.startsWith('RSD-ENQ-') ? data.reference : `RSD-ENQ-${document.id.slice(0, 8).toUpperCase()}`,
       type: data.type === 'project' ? 'project' : 'contact',
       name: typeof data.name === 'string' ? data.name : 'Unnamed contact',
       email: typeof data.email === 'string' ? data.email : '',
