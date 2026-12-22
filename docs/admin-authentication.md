@@ -63,6 +63,23 @@ When finished, clear the service-account environment variable:
 unset FIREBASE_SERVICE_ACCOUNT_JSON
 ```
 
+## Branded email-verification experience
+
+The admin sign-in page sends Firebase email-verification requests with a return URL, and the app provides a custom verification-code handler at `/admin/verify-email`.
+
+For local development:
+1. In Firebase Console, open Authentication > Settings > Authorized domains and confirm `localhost` is present.
+2. Open Authentication > Templates > Email address verification and open the template's action URL settings.
+3. Set the custom action URL to `http://localhost:3000/admin/verify-email`.
+4. Set the sender display name to `Reel Span Digital`. Set the reply-to address to `management@reelspandigital.ltd` if you want replies to reach the operations mailbox.
+5. Save the template and send a test verification email from the admin sign-in page using an unverified test account.
+
+The custom handler checks the Firebase action code and applies it with the Firebase client SDK. Firebase remains responsible for generating, signing, expiring, and validating the one-time code. The page does not trust a client-supplied email address.
+
+**Sender limitation:** Firebase's built-in Authentication email service does not let the app choose an arbitrary Zoho sender address such as `noreply@reelspandigital.ltd`. The template supports a sender display name and reply-to configuration, but a branded company-domain From address requires a separate server-side email transport (for example, Zoho SMTP) and Firebase Admin SDK-generated verification links. Do not put SMTP credentials in browser variables.
+
+For a production deployment, replace the localhost action URL with the final HTTPS admin URL and add that domain to Firebase Authentication's authorised domains before sending production verification emails.
+
 ## Environment variables
 
 Browser-safe Firebase config:
