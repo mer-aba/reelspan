@@ -22,7 +22,7 @@ export default function AdminMfaNotificationPage() {
           <li>Sign in through the official Reel Span admin page and review your account security.</li>
           <li>Change your password and contact the account owner or administrator immediately.</li>
         </ul>
-        <Button asChild className={styles.signInButton}><Link href="/admin/sign-in">Go to admin sign in <ArrowRight data-icon="inline-end" aria-hidden="true" /></Link></Button>
+        <Button type="button" className={styles.signInButton} onClick={() => window.location.assign('/admin/sign-in')}>Go to admin sign in <ArrowRight data-icon="inline-end" aria-hidden="true" /></Button>
         <p className={styles.signInCardIntro}>This is an informational security page. Firebase's built-in MFA enrolment notification is an alert, not an action-code link.</p>
       </section>
     </div>
