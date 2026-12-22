@@ -25,7 +25,7 @@ export async function GET() {
       const createdAt = data.createdAt instanceof Timestamp ? data.createdAt.toDate().toISOString() : null
       return {
         id: doc.id,
-        reference: typeof data.reference === 'string' ? data.reference : doc.id,
+        reference: typeof data.reference === 'string' && data.reference.startsWith('RSD-ENQ-') ? data.reference : `RSD-ENQ-${doc.id.slice(0, 8).toUpperCase()}`,
         name: typeof data.name === 'string' ? data.name : 'Unnamed contact',
         email: typeof data.email === 'string' ? data.email : '',
         type: data.type === 'project' ? 'project' : 'contact',
