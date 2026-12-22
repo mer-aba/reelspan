@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, CalendarDays, CheckCircle2, CircleAlert, Clock3, ExternalLink, LoaderCircle, Mail, Phone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -10,7 +11,7 @@ type EnquiryStatus = 'new' | 'under_review' | 'awaiting_information' | 'preparin
 type Enquiry = {
   id: string; reference: string; type: 'contact' | 'project'; name: string; email: string; organisation: string; telephone: string
   topic: string; subject: string; service: string; description: string; objective: string; budget: string; timeline: string
-  country: string; website: string; message: string; status: EnquiryStatus; createdAt: string | null; updatedAt: string | null
+  country: string; website: string; message: string; status: EnquiryStatus; clientId: string | null; clientReference: string | null; createdAt: string | null; updatedAt: string | null
 }
 const statuses: { value: EnquiryStatus; label: string }[] = [
   { value: 'new', label: 'New' }, { value: 'under_review', label: 'Under review' },
@@ -44,6 +45,8 @@ export function AdminEnquiryDetail({ id }: { id: string }) {
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState('')
+  const [converting, setConverting] = useState(false)
+  const router = useRouter()
 
   async function load() {
     setLoading(true); setError('')
@@ -70,6 +73,18 @@ export function AdminEnquiryDetail({ id }: { id: string }) {
     finally { setSaving(false) }
   }
 
+  async function convertToClient() {
+    if (!enquiry) return
+    setConverting(true); setError(''); setNotice('')
+    try {
+      const response = await fetch('/api/admin/enquiries/' + encodeURIComponent(enquiry.id) + '/convert', { method: 'POST' })
+      const payload = await response.json() as { clientId?: string; reference?: string; error?: string }
+      if (!response.ok || !payload.clientId) throw new Error(payload.error ?? 'Could not convert this enquiry.')
+      setNotice('Client record is ready. Opening the client profile…')
+      router.push('/admin/clients/' + encodeURIComponent(payload.clientId))
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not convert this enquiry.') }
+    finally { setConverting(false) }
+  }
   if (loading) return <div className={styles.state}><LoaderCircle className={styles.spin} /><strong>Loading enquiry details…</strong><span>Retrieving the complete submission.</span></div>
   if (error && !enquiry) return <div className={styles.state}><CircleAlert /><strong>We couldn't open this enquiry</strong><span>{error}</span><Button onClick={() => void load()} variant="outline">Try again</Button><Link href="/admin/enquiries">Back to enquiries</Link></div>
   if (!enquiry) return null
@@ -92,6 +107,7 @@ export function AdminEnquiryDetail({ id }: { id: string }) {
             {statuses.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
           </select>
           <span>{saving ? 'Saving status…' : 'Changes are recorded automatically.'}</span>
+          {enquiry.clientId ? <Link href={'/admin/clients/' + encodeURIComponent(enquiry.clientId)} className={styles.clientLink}>Open client · {enquiry.clientReference}</Link> : <Button type="button" size="sm" onClick={() => void convertToClient()} disabled={converting || saving}>{converting ? 'Converting…' : 'Convert to client'}</Button>}
         </div>
       </header>
 
