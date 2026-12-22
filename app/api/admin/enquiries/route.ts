@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { FieldValue, Timestamp } from 'firebase-admin/firestore'
+import { FieldValue, Timestamp, type DocumentData } from 'firebase-admin/firestore'
 import { getFirebaseAdminDb } from '@/lib/firebase/admin'
 import { getCurrentAdminSession } from '@/lib/admin/auth'
 import { canAccessAdminSection } from '@/lib/admin/permissions'
@@ -22,7 +22,7 @@ function serializeTimestamp(value: unknown) {
   return null
 }
 
-function serializeEnquiry(id: string, data: FirebaseFirestore.DocumentData) {
+function serializeEnquiry(id: string, data: DocumentData) {
   return {
     id,
     reference: typeof data.reference === 'string' ? data.reference : id,
