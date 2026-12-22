@@ -57,10 +57,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       })
     })
     const managerUid = project.get('managerUid')
-    if (dueDate && typeof managerUid === 'string' && managerUid && managerUid !== session.uid) {
+    if (typeof managerUid === 'string' && managerUid && managerUid !== session.uid) {
       await createAdminNotification({
         recipientUid: managerUid, type: 'milestone_due', title: 'New project milestone',
-        message: `${title} · due ${dueDate}`, href: `/admin/projects/${id}`,
+        message: dueDate ? `${title} · due ${dueDate}` : title, href: `/admin/projects/${id}`,
         sourceType: 'milestone', sourceId: ref.id,
         dedupeKey: `milestone:created:${ref.id}:${managerUid}`,
       }).catch(() => undefined)
