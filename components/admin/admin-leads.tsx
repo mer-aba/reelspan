@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { AlertCircle, ArrowUpRight, LoaderCircle, RefreshCw, Search, Target } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import styles from './admin-leads.module.css'
@@ -23,6 +24,7 @@ export function AdminLeads() {
   const [filter, setFilter] = useState('all')
   const [saving, setSaving] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
+  const router = useRouter()
 
   const load = useCallback(async () => {
     setLoading(true); setError('')
@@ -61,6 +63,21 @@ export function AdminLeads() {
     finally { setSaving(null) }
   }
 
+  async function convertLead(id: string) {
+    const lead = leads.find((item) => item.id === id)
+    if (!lead || lead.stage !== 'won') return
+    setSaving(id); setError(''); setNotice('')
+    try {
+      const response = await fetch(`/api/admin/leads/${encodeURIComponent(id)}/convert`, { method: 'POST' })
+      const payload = await response.json() as { clientId?: string; reference?: string; error?: string }
+      if (!response.ok || !payload.clientId) throw new Error(payload.error ?? 'Lead could not be converted.')
+      setLeads((items) => items.map((item) => item.id === id ? { ...item, clientId: payload.clientId!, clientReference: payload.reference ?? null } : item))
+      setNotice(`${lead.reference} converted to client ${payload.reference}.`)
+      router.push(`/admin/clients/${encodeURIComponent(payload.clientId)}`)
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Lead could not be converted.') }
+    finally { setSaving(null) }
+  }
+
   const counts = stages.slice(0, 6).map((stage) => ({ ...stage, count: leads.filter((lead) => lead.stage === stage.value).length }))
   return <div className={styles.module}>
     <div className={styles.summary}>
@@ -78,7 +95,7 @@ export function AdminLeads() {
     {notice && <div className={styles.notice} role="status">{notice}</div>}
     <section className={styles.tablePanel}><div className={styles.meta}><span>{loading ? 'Loading leads…' : `${filtered.length} of ${leads.length} leads`}</span><span>Website enquiries are added automatically</span></div>
       <div className={styles.scroll}><table><thead><tr><th>Lead</th><th>Interest</th><th>Source</th><th>Pipeline stage</th><th>Received</th><th /></tr></thead><tbody>
-        {filtered.map((lead) => <tr key={lead.id}><td><strong>{lead.organisation || lead.name}</strong><span>{lead.reference}</span><a href={`mailto:${lead.primaryEmail}`}>{lead.primaryEmail}</a></td><td>{lead.service || (lead.sourceType === 'project' ? 'Project enquiry' : 'General enquiry')}<small>{lead.budget ? `Budget: ${lead.budget}` : ''}</small></td><td>{lead.sourceType === 'project' ? 'Start a Project' : 'Contact Us'}</td><td><select aria-label={`Change stage for ${lead.reference}`} value={lead.stage} disabled={saving === lead.id} onChange={(event) => void updateStage(lead.id, event.target.value as Stage)}>{stages.map((stage) => <option key={stage.value} value={stage.value}>{stage.label}</option>)}</select>{lead.stage === 'lost' && lead.lostReason && <small>{lead.lostReason}</small>}</td><td>{lead.createdAt ? new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium' }).format(new Date(lead.createdAt)) : '—'}</td><td>{lead.clientId ? <Link href={`/admin/clients/${encodeURIComponent(lead.clientId)}`} aria-label="Open converted client"><ArrowUpRight /></Link> : <Target aria-label="Prospect" />}</td></tr>)}
+        {filtered.map((lead) => <tr key={lead.id}><td><strong>{lead.organisation || lead.name}</strong><span>{lead.reference}</span><a href={`mailto:${lead.primaryEmail}`}>{lead.primaryEmail}</a></td><td>{lead.service || (lead.sourceType === 'project' ? 'Project enquiry' : 'General enquiry')}<small>{lead.budget ? `Budget: ${lead.budget}` : ''}</small></td><td>{lead.sourceType === 'project' ? 'Start a Project' : 'Contact Us'}</td><td><select aria-label={`Change stage for ${lead.reference}`} value={lead.stage} disabled={saving === lead.id} onChange={(event) => void updateStage(lead.id, event.target.value as Stage)}>{stages.map((stage) => <option key={stage.value} value={stage.value}>{stage.label}</option>)}</select>{lead.stage === 'lost' && lead.lostReason && <small>{lead.lostReason}</small>}</td><td>{lead.createdAt ? new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium' }).format(new Date(lead.createdAt)) : '—'}</td><td>{lead.clientId ? <Link href={`/admin/clients/${encodeURIComponent(lead.clientId)}`} aria-label="Open converted client"><ArrowUpRight /></Link> : lead.stage === 'won' ? <Button size="sm" variant="outline" disabled={saving === lead.id} onClick={() => void convertLead(lead.id)}>Convert</Button> : <Target aria-label="Prospect" />}</td></tr>)}
         {!loading && filtered.length === 0 && <tr><td colSpan={6}><div className={styles.empty}><Target /><strong>{leads.length ? 'No matching leads' : 'No leads yet'}</strong><span>New Contact Us and Start a Project submissions will appear here after successful submission.</span></div></td></tr>}
       </tbody></table></div>
     </section>
