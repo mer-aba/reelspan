@@ -74,7 +74,10 @@ export function AdminSignInForm() {
       return
     }
     try {
-      await sendPasswordResetEmail(getFirebaseAuth(), email.trim())
+      await sendPasswordResetEmail(getFirebaseAuth(), email.trim(), {
+        url: `${window.location.origin}/admin/sign-in?passwordReset=1`,
+        handleCodeInApp: false,
+      })
       setIsError(false)
       setMessage('If the account exists, Firebase will send a password-reset email.')
     } catch {
