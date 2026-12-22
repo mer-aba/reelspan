@@ -25,6 +25,7 @@ import {
   ReceiptText,
   Search,
   Settings2,
+  Target,
   Users,
   UsersRound,
   Bell,
@@ -41,6 +42,7 @@ const navigationGroups = [
     items: [
       { label: 'Overview', href: '/admin', icon: LayoutDashboard },
       { label: 'Enquiries', href: '/admin/enquiries', icon: Inbox },
+      { label: 'Leads', href: '/admin/leads', icon: Target },
       { label: 'Clients', href: '/admin/clients', icon: Users },
     ],
   },
