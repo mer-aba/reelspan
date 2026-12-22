@@ -42,21 +42,28 @@ export function AdminSignInForm() {
       setMessage('Enter your email and password to request a verification email.')
       return
     }
+    setBusy(true)
+    setMessage('')
     try {
       const credential = await signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password)
       if (credential.user.emailVerified) {
         setIsError(false)
         setMessage('This email address is already verified. You can sign in.')
       } else {
-        await sendEmailVerification(credential.user)
+        await sendEmailVerification(credential.user, {
+          url: `${window.location.origin}/admin/sign-in?verified=1`,
+          handleCodeInApp: false,
+        })
         setIsError(false)
-        setMessage('A verification email has been sent. Verify your address, then sign in again.')
+        setMessage('A Reel Span verification email has been sent. Open it and follow the verification steps, then return here to sign in.')
       }
       await signOut(getFirebaseAuth())
     } catch {
       try { await signOut(getFirebaseAuth()) } catch { /* no active session to clear */ }
       setIsError(true)
       setMessage('We could not send a verification email. Check your credentials and try again.')
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -95,7 +102,7 @@ export function AdminSignInForm() {
           <input id="admin-password" type="password" autoComplete="current-password" required minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" />
           <Button type="submit" disabled={busy} className={styles.signInButton}>{busy ? 'Signing in…' : 'Sign in securely'}</Button>
         </form>
-        <div className={styles.signInHelp}><button type="button" className={styles.textLink} onClick={handleVerificationEmail}>Send verification email</button><button type="button" className={styles.textLink} onClick={handleReset}>Forgot password?</button></div>
+        <div className={styles.signInHelp}><button type="button" className={styles.textLink} onClick={handleVerificationEmail} disabled={busy}>Send verification email</button><button type="button" className={styles.textLink} onClick={handleReset} disabled={busy}>Forgot password?</button></div>
         {message && <p className={styles.signInStatus} role="status" aria-live="polite" data-error={isError}>{message}</p>}
         <Link className={styles.textLink} href="/">Return to Reel Span Digital <ArrowRight aria-hidden="true" /></Link>
       </section>
