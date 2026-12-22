@@ -61,21 +61,31 @@ export async function POST(request: NextRequest) {
     telephone: typeof body.telephone === 'string' ? body.telephone.trim().slice(0, 40) : '',
     country: typeof body.country === 'string' ? body.country.trim().slice(0, 80) : '',
     website: typeof body.website === 'string' ? body.website.trim().slice(0, 2048) : '',
+    legalName: typeof body.legalName === 'string' ? body.legalName.trim().slice(0, 180) : '',
+    organisationType: typeof body.organisationType === 'string' ? body.organisationType.trim().slice(0, 60) : 'company',
+    registrationNumber: typeof body.registrationNumber === 'string' ? body.registrationNumber.trim().slice(0, 100) : '',
+    taxId: typeof body.taxId === 'string' ? body.taxId.trim().slice(0, 100) : '',
+    billingEmail: typeof body.billingEmail === 'string' && body.billingEmail.trim() ? body.billingEmail.trim().toLowerCase().slice(0, 254) : email,
+    billingAddress: typeof body.billingAddress === 'string' ? body.billingAddress.trim().slice(0, 1000) : '',
     notes: typeof body.notes === 'string' ? body.notes.trim().slice(0, 5000) : '',
   }
   try {
     const db = getFirebaseAdminDb()
-    const existing = await db.collection('clients').where('email', '==', email).limit(1).get()
-    if (!existing.empty) return fail('A client with this email address already exists.', 409)
+    if (fields.billingEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.billingEmail)) return fail('Enter a valid billing email address.', 400)
     const ref = db.collection('clients').doc()
+    const contactRef = ref.collection('contacts').doc()
     const client = { ...fields, reference: `RSD-CLI-${ref.id.slice(0, 8).toUpperCase()}`, status: 'active', source: 'manual', createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(), createdBy: session.uid }
     const activityRef = db.collection('adminActivity').doc()
     await db.runTransaction(async (transaction) => {
+      const existing = await transaction.get(db.collection('clients').where('email', '==', email).limit(1))
+      if (!existing.empty) throw new Error('DUPLICATE_CLIENT')
       transaction.create(ref, client)
+      transaction.create(contactRef, { name, jobTitle: typeof body.jobTitle === 'string' ? body.jobTitle.trim().slice(0, 120) : '', department: typeof body.department === 'string' ? body.department.trim().slice(0, 120) : '', contactRole: typeof body.contactRole === 'string' ? body.contactRole : 'general', emails: [{ id: 'email-primary', label: 'Work', value: email, isPrimary: true }], phones: fields.telephone ? [{ id: 'phone-primary', label: 'Mobile', value: fields.telephone, isPrimary: true, whatsapp: body.whatsapp === true }] : [], preferredChannel: body.preferredChannel === 'phone' || body.preferredChannel === 'whatsapp' ? body.preferredChannel : 'email', isPrimaryContact: true, isBillingContact: body.isBillingContact === true, invoicePriority: Number.isInteger(body.invoicePriority) ? Math.min(10, Math.max(1, Number(body.invoicePriority))) : 5, isActive: true, notes: '', createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(), createdBy: session.uid, updatedBy: session.uid })
       transaction.create(activityRef, { type: 'client.created', clientId: ref.id, clientReference: client.reference, actorUid: session.uid, actorEmail: session.email, actorName: session.name, createdAt: FieldValue.serverTimestamp() })
     })
     return NextResponse.json({ client: serialize(ref.id, { ...client, createdAt: null, updatedAt: null }) }, { status: 201, headers: { 'Cache-Control': 'no-store' } })
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === 'DUPLICATE_CLIENT') return fail('A client with this email address already exists.', 409)
     return fail('The client record could not be created.', 500)
   }
 }

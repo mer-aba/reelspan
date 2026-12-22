@@ -21,6 +21,11 @@ import { AdminSignInForm } from './admin-sign-in-form'
 import { AdminEnquiries } from './admin-enquiries'
 import { AdminClients } from './admin-clients'
 import { AdminLeads } from './admin-leads'
+import { AdminLeadCreate } from './admin-lead-create'
+import { AdminProjects } from './admin-projects'
+import { AdminInvoices } from './admin-invoices'
+import { AdminQuotations } from './admin-quotations'
+import { AdminTasks } from './admin-tasks'
 import { AdminOverviewLive } from './admin-overview-live'
 
 type AdminSection = 'enquiries' | 'leads' | 'clients' | 'insights' | 'quotations' | 'invoices' | 'projects' | 'tasks' | 'team' | 'activity' | 'settings'
@@ -133,6 +138,7 @@ export function AdminSectionPage({ section }: { section: AdminSection }) {
     return (
       <div className={styles.page}>
         <PageHeading title={config.title} area={config.area} description={config.description} Icon={Icon} />
+        <AdminLeadCreate />
         <AdminLeads />
       </div>
     )
@@ -145,6 +151,22 @@ export function AdminSectionPage({ section }: { section: AdminSection }) {
         <AdminClients />
       </div>
     )
+  }
+
+  if (section === 'quotations') {
+    return <div className={styles.page}><PageHeading title={config.title} area={config.area} description={config.description} Icon={Icon} /><AdminQuotations /></div>
+  }
+
+  if (section === 'invoices') {
+    return <div className={styles.page}><PageHeading title={config.title} area={config.area} description={config.description} Icon={Icon} /><AdminInvoices /></div>
+  }
+
+  if (section === 'tasks') {
+    return <div className={styles.page}><PageHeading title={config.title} area={config.area} description={config.description} Icon={Icon} /><AdminTasks /></div>
+  }
+
+  if (section === 'projects') {
+    return <div className={styles.page}><PageHeading title={config.title} area={config.area} description={config.description} Icon={Icon} /><AdminProjects /></div>
   }
 
   if (section === 'enquiries') {
@@ -175,7 +197,7 @@ export function AdminSectionPage({ section }: { section: AdminSection }) {
 
           <section className={styles.listPanel} aria-labelledby="records-heading">
             <div className={styles.listPanelHead}>
-              <div><p className={`${styles.eyebrow} font-mono`}>{section === 'insights' ? 'EDITORIAL LIBRARY' : section === 'activity' ? 'RECORD OF CHANGES' : 'RECORDS'}</p><h2 id="records-heading" className={`${styles.sectionTitle} font-serif`}>{section === 'enquiries' ? 'Enquiry inbox' : section === 'insights' ? 'Articles' : config.title}</h2></div>
+              <div><p className={`${styles.eyebrow} font-mono`}>{section === 'insights' ? 'EDITORIAL LIBRARY' : section === 'activity' ? 'RECORD OF CHANGES' : 'RECORDS'}</p><h2 id="records-heading" className={`${styles.sectionTitle} font-serif`}>{section === 'insights' ? 'Articles' : config.title}</h2></div>
               <span className={styles.dataNote}><CircleAlert aria-hidden="true" />No live records</span>
             </div>
             <div className={styles.filtersRow}>
