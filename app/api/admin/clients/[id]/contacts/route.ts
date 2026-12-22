@@ -53,16 +53,22 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     await db.runTransaction(async (transaction) => {
       const client = await transaction.get(clientRef)
       if (!client.exists) throw new Error('CLIENT_NOT_FOUND')
+      const existingContacts = await transaction.get(clientRef.collection('contacts'))
+      const makePrimary = body.isPrimaryContact === true || existingContacts.empty
+      if (makePrimary) existingContacts.docs.forEach((document) => transaction.update(document.ref, { isPrimaryContact: false, updatedAt: FieldValue.serverTimestamp(), updatedBy: session.uid }))
+      const primaryEmail = emails.find((item) => item.isPrimary) ?? emails[0]
+      const primaryPhone = phones.find((item) => item.isPrimary) ?? phones[0]
       transaction.create(contactRef, {
         name,
         jobTitle: typeof body.jobTitle === 'string' ? body.jobTitle.trim().slice(0, 120) : '',
         department: typeof body.department === 'string' ? body.department.trim().slice(0, 120) : '',
         emails, phones, preferredChannel,
         notes: typeof body.notes === 'string' ? body.notes.trim().slice(0, 3000) : '',
-        isPrimaryContact: body.isPrimaryContact === true,
+        isPrimaryContact: makePrimary,
         isActive: true,
         createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(), createdBy: session.uid, updatedBy: session.uid,
       })
+      if (makePrimary) transaction.update(clientRef, { name, email: primaryEmail?.value ?? client.get('email') ?? '', telephone: primaryPhone?.value ?? client.get('telephone') ?? '', updatedAt: FieldValue.serverTimestamp(), updatedBy: session.uid })
       transaction.create(activityRef, { type: 'client.contact_created', clientId: id, clientReference: client.get('reference') ?? id, contactId: contactRef.id, contactName: name, actorUid: session.uid, actorEmail: session.email, actorName: session.name, createdAt: FieldValue.serverTimestamp() })
     })
     const saved = await contactRef.get()
