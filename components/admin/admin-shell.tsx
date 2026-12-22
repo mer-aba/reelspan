@@ -77,7 +77,7 @@ export function AdminShell({ children, session }: { children: ReactNode; session
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [isNarrow, setIsNarrow] = useState(false)
-  const isSignIn = pathname === '/admin/sign-in'
+  const isSignIn = pathname === '/admin/sign-in' || pathname === '/admin/verify-email'
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(max-width: 820px)')
