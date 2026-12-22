@@ -15,8 +15,7 @@ export async function GET() {
     const db = getFirebaseAdminDb()
     const snapshot = await db.collection('adminNotifications')
       .where('recipientUid', '==', session.uid)
-      .orderBy('createdAt', 'desc')
-      .limit(50)
+      .limit(100)
       .get()
     const notifications = snapshot.docs.map(doc => {
       const data = doc.data()
@@ -29,7 +28,7 @@ export async function GET() {
         read: data.readAt !== null && data.readAt !== undefined,
         createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate().toISOString() : null,
       }
-    })
+    }).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')).slice(0, 50)
     return NextResponse.json({ notifications, unreadCount: notifications.filter(item => !item.read).length }, { headers: { 'Cache-Control': 'no-store' } })
   } catch {
     return fail('Notifications could not be loaded.', 500)
@@ -46,9 +45,9 @@ export async function PATCH(request: NextRequest) {
     const db = getFirebaseAdminDb()
     const collection = db.collection('adminNotifications')
     if (body.markAll === true) {
-      const snapshot = await collection.where('recipientUid', '==', session.uid).where('readAt', '==', null).limit(400).get()
+      const snapshot = await collection.where('recipientUid', '==', session.uid).limit(400).get()
       const batch = db.batch()
-      snapshot.docs.forEach(doc => batch.update(doc.ref, { readAt: FieldValue.serverTimestamp() }))
+      snapshot.docs.filter(doc => doc.get('readAt') == null).forEach(doc => batch.update(doc.ref, { readAt: FieldValue.serverTimestamp() }))
       await batch.commit()
       return NextResponse.json({ updated: snapshot.size }, { headers: { 'Cache-Control': 'no-store' } })
     }
