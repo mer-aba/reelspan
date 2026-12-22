@@ -13,11 +13,14 @@ export async function GET() {
   if (!session) return fail('Authentication required.', 401)
   try {
     const db = getFirebaseAdminDb()
-    const snapshot = await db.collection('adminNotifications')
+    const notificationsQuery = db.collection('adminNotifications')
       .where('recipientUid', '==', session.uid)
       .orderBy('createdAt', 'desc')
       .limit(50)
-      .get()
+    const [snapshot, unreadSnapshot] = await Promise.all([
+      notificationsQuery.get(),
+      db.collection('adminNotifications').where('recipientUid', '==', session.uid).where('readAt', '==', null).count().get(),
+    ])
     const allNotifications = snapshot.docs.map(doc => {
       const data = doc.data()
       return {
@@ -30,7 +33,7 @@ export async function GET() {
         createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate().toISOString() : null,
       }
     }).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
-    const unreadCount = allNotifications.filter(item => !item.read).length
+    const unreadCount = unreadSnapshot.data().count
     const notifications = allNotifications
     return NextResponse.json({ notifications, unreadCount }, { headers: { 'Cache-Control': 'no-store' } })
   } catch {
