@@ -15,6 +15,7 @@ const stages: { value: Stage; label: string }[] = [
   { value: 'negotiation', label: 'Negotiation' }, { value: 'won', label: 'Won' }, { value: 'lost', label: 'Lost' }, { value: 'nurturing', label: 'Nurturing' },
 ]
 const label = (stage: Stage) => stages.find((item) => item.value === stage)?.label ?? 'New'
+const sourceLabels: Record<string, string> = { manual: 'Manual entry', referral: 'Referral', phone: 'Phone call', whatsapp: 'WhatsApp', walk_in: 'Walk-in', social: 'Social media', email: 'Email', event: 'Event', other: 'Other' }
 
 export function AdminLeads() {
   const [leads, setLeads] = useState<Lead[]>([])
@@ -23,6 +24,7 @@ export function AdminLeads() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [saving, setSaving] = useState<string | null>(null)
+  const [backfilling, setBackfilling] = useState(false)
   const [notice, setNotice] = useState('')
   const router = useRouter()
 
@@ -42,6 +44,18 @@ export function AdminLeads() {
     const term = query.trim().toLowerCase()
     return leads.filter((lead) => (filter === 'all' || lead.stage === filter) && (!term || [lead.reference, lead.name, lead.organisation, lead.primaryEmail, lead.service].join(' ').toLowerCase().includes(term)))
   }, [leads, query, filter])
+
+  async function reconcileHistory() {
+    setBackfilling(true); setError(''); setNotice('')
+    try {
+      const response = await fetch('/api/admin/leads/backfill', { method: 'POST' })
+      const payload = await response.json() as { created?: number; linked?: number; skipped?: number; scanned?: number; error?: string }
+      if (!response.ok) throw new Error(payload.error ?? 'Historical enquiries could not be reconciled.')
+      setNotice(`Historical enquiries checked: ${payload.scanned ?? 0} scanned, ${payload.created ?? 0} leads created, ${payload.linked ?? 0} linked to existing leads.`)
+      await load()
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Historical enquiries could not be reconciled.') }
+    finally { setBackfilling(false) }
+  }
 
   async function updateStage(id: string, stage: Stage) {
     const lead = leads.find((item) => item.id === id)
@@ -89,13 +103,14 @@ export function AdminLeads() {
     <div className={styles.toolbar}>
       <label className={styles.search}><Search /><span className="sr-only">Search leads</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search lead, organisation, email or service" /></label>
       <select aria-label="Filter leads by stage" value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">All stages</option>{stages.map((stage) => <option key={stage.value} value={stage.value}>{stage.label}</option>)}</select>
+      <Button variant="outline" onClick={() => void reconcileHistory()} disabled={backfilling}>{backfilling ? <LoaderCircle data-icon="inline-start" /> : <RefreshCw data-icon="inline-start" />}Import old enquiries</Button>
       <Button variant="outline" onClick={() => void load()} disabled={loading}>{loading ? <LoaderCircle data-icon="inline-start" /> : <RefreshCw data-icon="inline-start" />}Refresh</Button>
     </div>
     {error && <div className={styles.error} role="alert"><AlertCircle />{error}</div>}
     {notice && <div className={styles.notice} role="status">{notice}</div>}
     <section className={styles.tablePanel}><div className={styles.meta}><span>{loading ? 'Loading leads…' : `${filtered.length} of ${leads.length} leads`}</span><span>Website enquiries are added automatically</span></div>
       <div className={styles.scroll}><table><thead><tr><th>Lead</th><th>Interest</th><th>Source</th><th>Pipeline stage</th><th>Received</th><th /></tr></thead><tbody>
-        {filtered.map((lead) => <tr key={lead.id}><td><strong>{lead.organisation || lead.name}</strong><span>{lead.reference}</span><a href={`mailto:${lead.primaryEmail}`}>{lead.primaryEmail}</a></td><td>{lead.service || (lead.sourceType === 'project' ? 'Project enquiry' : 'General enquiry')}<small>{lead.budget ? `Budget: ${lead.budget}` : ''}</small></td><td>{lead.sourceType === 'project' ? 'Start a Project' : 'Contact Us'}</td><td><select aria-label={`Change stage for ${lead.reference}`} value={lead.stage} disabled={saving === lead.id} onChange={(event) => void updateStage(lead.id, event.target.value as Stage)}>{stages.map((stage) => <option key={stage.value} value={stage.value}>{stage.label}</option>)}</select>{lead.stage === 'lost' && lead.lostReason && <small>{lead.lostReason}</small>}</td><td>{lead.createdAt ? new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium' }).format(new Date(lead.createdAt)) : '—'}</td><td>{lead.clientId ? <Link href={`/admin/clients/${encodeURIComponent(lead.clientId)}`} aria-label="Open converted client"><ArrowUpRight /></Link> : lead.stage === 'won' ? <Button size="sm" variant="outline" disabled={saving === lead.id} onClick={() => void convertLead(lead.id)}>Convert</Button> : <Target aria-label="Prospect" />}</td></tr>)}
+        {filtered.map((lead) => <tr key={lead.id}><td><Link href={`/admin/leads/${encodeURIComponent(lead.id)}`} className={styles.leadLink}><strong>{lead.organisation || lead.name}</strong><span>{lead.reference}</span></Link><a href={`mailto:${lead.primaryEmail}`}>{lead.primaryEmail}</a></td><td>{lead.service || (lead.sourceType === 'project' ? 'Project enquiry' : 'General enquiry')}<small>{lead.budget ? `Budget: ${lead.budget}` : ''}</small></td><td>{lead.sourceType === 'project' ? 'Start a Project' : lead.sourceType === 'contact' ? 'Contact Us' : sourceLabels[lead.source] ?? lead.source}</td><td><select aria-label={`Change stage for ${lead.reference}`} value={lead.stage} disabled={saving === lead.id} onChange={(event) => void updateStage(lead.id, event.target.value as Stage)}>{stages.map((stage) => <option key={stage.value} value={stage.value}>{stage.label}</option>)}</select>{lead.stage === 'lost' && lead.lostReason && <small>{lead.lostReason}</small>}</td><td>{lead.createdAt ? new Intl.DateTimeFormat('en-UG', { dateStyle: 'medium' }).format(new Date(lead.createdAt)) : '—'}</td><td>{lead.clientId ? <Link href={`/admin/clients/${encodeURIComponent(lead.clientId)}`} aria-label="Open converted client"><ArrowUpRight /></Link> : lead.stage === 'won' ? <Button size="sm" variant="outline" disabled={saving === lead.id} onClick={() => void convertLead(lead.id)}>Convert</Button> : <Target aria-label="Prospect" />}</td></tr>)}
         {!loading && filtered.length === 0 && <tr><td colSpan={6}><div className={styles.empty}><Target /><strong>{leads.length ? 'No matching leads' : 'No leads yet'}</strong><span>New Contact Us and Start a Project submissions will appear here after successful submission.</span></div></td></tr>}
       </tbody></table></div>
     </section>

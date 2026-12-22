@@ -23,9 +23,11 @@ export async function POST(request: NextRequest) {
     return fail('Invalid enquiry reference.', 400)
   }
 
+  const enquiryId = body.enquiryId
+
   try {
     const db = getFirebaseAdminDb()
-    const enquiryRef = db.collection('enquiries').doc(body.enquiryId)
+    const enquiryRef = db.collection('enquiries').doc(enquiryId)
     const leadRef = db.collection('leads').doc()
     const activityRef = db.collection('adminActivity').doc()
 
@@ -47,7 +49,7 @@ export async function POST(request: NextRequest) {
 
       if (existing) {
         const currentIds = Array.isArray(existing.get('sourceEnquiryIds')) ? existing.get('sourceEnquiryIds') as string[] : []
-        const sourceEnquiryIds = currentIds.includes(body.enquiryId) ? currentIds : [...currentIds, body.enquiryId]
+        const sourceEnquiryIds = currentIds.includes(enquiryId) ? currentIds : [...currentIds, enquiryId]
         transaction.update(existing.ref, {
           sourceEnquiryIds,
           updatedAt: FieldValue.serverTimestamp(),
@@ -62,7 +64,7 @@ export async function POST(request: NextRequest) {
           type: 'lead.repeat_enquiry_received',
           leadId: existing.id,
           leadReference: existing.get('reference') ?? existing.id,
-          enquiryId: body.enquiryId,
+          enquiryId: enquiryId,
           actorType: 'system',
           createdAt: FieldValue.serverTimestamp(),
         })
@@ -79,7 +81,7 @@ export async function POST(request: NextRequest) {
         country: typeof enquiry.country === 'string' ? enquiry.country : '',
         source: 'website',
         sourceType: enquiry.type,
-        sourceEnquiryIds: [body.enquiryId],
+        sourceEnquiryIds: [enquiryId],
         service: typeof enquiry.service === 'string' ? enquiry.service : '',
         topic: typeof enquiry.topic === 'string' ? enquiry.topic : '',
         message: typeof enquiry.message === 'string' ? enquiry.message : typeof enquiry.description === 'string' ? enquiry.description : '',
@@ -104,7 +106,7 @@ export async function POST(request: NextRequest) {
         type: 'lead.created_from_enquiry',
         leadId: leadRef.id,
         leadReference: reference,
-        enquiryId: body.enquiryId,
+        enquiryId: enquiryId,
         actorType: 'system',
         createdAt: FieldValue.serverTimestamp(),
       })

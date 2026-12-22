@@ -10,7 +10,7 @@ const statuses = ['active', 'onboarding', 'inactive'] as const
 function fail(message: string, status: number) { return NextResponse.json({ error: message }, { status, headers: { 'Cache-Control': 'no-store' } }) }
 function serialize(id: string, data: FirebaseFirestore.DocumentData) {
   const date = (value: unknown) => value instanceof Timestamp ? value.toDate().toISOString() : null
-  return { id, reference: data.reference ?? `RSD-CLI-${id.slice(0, 8).toUpperCase()}`, name: data.name ?? '', organisation: data.organisation ?? '', email: data.email ?? '', telephone: data.telephone ?? '', country: data.country ?? '', website: data.website ?? '', notes: data.notes ?? '', status: statuses.includes(data.status) ? data.status : 'active', sourceEnquiryId: data.sourceEnquiryId ?? null, sourceEnquiryReference: data.sourceEnquiryReference ?? null, createdAt: date(data.createdAt), updatedAt: date(data.updatedAt) }
+  return { id, reference: data.reference ?? `RSD-CLI-${id.slice(0, 8).toUpperCase()}`, name: data.name ?? '', organisation: data.organisation ?? '', email: data.email ?? '', telephone: data.telephone ?? '', country: data.country ?? '', website: data.website ?? '', legalName: data.legalName ?? '', organisationType: data.organisationType ?? 'company', registrationNumber: data.registrationNumber ?? '', taxId: data.taxId ?? '', billingEmail: data.billingEmail || data.email || '', billingAddress: data.billingAddress ?? '', notes: data.notes ?? '', status: statuses.includes(data.status) ? data.status : 'active', sourceEnquiryId: data.sourceEnquiryId ?? null, sourceEnquiryReference: data.sourceEnquiryReference ?? null, createdAt: date(data.createdAt), updatedAt: date(data.updatedAt) }
 }
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getCurrentAdminSession()
@@ -34,10 +34,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   let body: Record<string, unknown>
   try { body = await request.json() as Record<string, unknown> } catch { return fail('A valid request body is required.', 400) }
   const update: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp(), updatedBy: session.uid }
-  for (const key of ['name', 'organisation', 'email', 'telephone', 'country', 'website', 'notes'] as const) {
+  for (const key of ['name', 'organisation', 'email', 'telephone', 'country', 'website', 'legalName', 'organisationType', 'registrationNumber', 'taxId', 'billingEmail', 'billingAddress', 'notes'] as const) {
     if (body[key] !== undefined) {
       if (typeof body[key] !== 'string') return fail(`Invalid ${key} value.`, 400)
-      const limits = { name: 120, organisation: 160, email: 254, telephone: 40, country: 80, website: 2048, notes: 5000 }
+      const limits = { name: 120, organisation: 160, email: 254, telephone: 40, country: 80, website: 2048, legalName: 180, organisationType: 60, registrationNumber: 100, taxId: 100, billingEmail: 254, billingAddress: 1000, notes: 5000 }
       const value = body[key].trim()
       if (value.length > limits[key] || (key === 'name' && value.length < 2)) return fail(`Check the ${key} field.`, 400)
       update[key] = key === 'email' ? value.toLowerCase() : value
@@ -61,7 +61,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     await db.runTransaction(async (transaction) => {
       const current = await transaction.get(ref)
       if (!current.exists) throw new Error('CLIENT_NOT_FOUND')
-      transaction.update(ref, update)
+      transaction.update(ref, update as FirebaseFirestore.UpdateData<FirebaseFirestore.DocumentData>)
       transaction.create(activityRef, { type: 'client.updated', clientId: id, clientReference: current.get('reference') ?? id, changedFields: Object.keys(update).filter((key) => key !== 'updatedAt' && key !== 'updatedBy'), actorUid: session.uid, actorEmail: session.email, actorName: session.name, createdAt: FieldValue.serverTimestamp() })
     })
     const saved = await ref.get()

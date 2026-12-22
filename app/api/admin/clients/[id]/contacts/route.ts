@@ -14,7 +14,7 @@ function validMethods(value: unknown, kind: 'email' | 'phone'): value is Method[
 }
 function serialise(id: string, data: FirebaseFirestore.DocumentData) {
   const date = (v: unknown) => v instanceof Timestamp ? v.toDate().toISOString() : null
-  return { id, name: data.name ?? '', jobTitle: data.jobTitle ?? '', department: data.department ?? '', emails: data.emails ?? [], phones: data.phones ?? [], preferredChannel: data.preferredChannel ?? 'email', notes: data.notes ?? '', isPrimaryContact: data.isPrimaryContact === true, isActive: data.isActive !== false, createdAt: date(data.createdAt), updatedAt: date(data.updatedAt) }
+  return { id, name: data.name ?? '', jobTitle: data.jobTitle ?? '', department: data.department ?? '', emails: data.emails ?? [], phones: data.phones ?? [], preferredChannel: data.preferredChannel ?? 'email', contactRole: data.contactRole ?? 'general', isBillingContact: data.isBillingContact === true, invoicePriority: Number.isInteger(data.invoicePriority) ? data.invoicePriority : 5, notes: data.notes ?? '', isPrimaryContact: data.isPrimaryContact === true, isActive: data.isActive !== false, createdAt: date(data.createdAt), updatedAt: date(data.updatedAt) }
 }
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getCurrentAdminSession()
@@ -63,6 +63,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         jobTitle: typeof body.jobTitle === 'string' ? body.jobTitle.trim().slice(0, 120) : '',
         department: typeof body.department === 'string' ? body.department.trim().slice(0, 120) : '',
         emails, phones, preferredChannel,
+        contactRole: typeof body.contactRole === 'string' && ['director','management','accounts','procurement','project','general'].includes(body.contactRole) ? body.contactRole : 'general',
+        isBillingContact: body.isBillingContact === true,
+        invoicePriority: Number.isInteger(body.invoicePriority) ? Math.min(10, Math.max(1, Number(body.invoicePriority))) : 5,
         notes: typeof body.notes === 'string' ? body.notes.trim().slice(0, 3000) : '',
         isPrimaryContact: makePrimary,
         isActive: true,

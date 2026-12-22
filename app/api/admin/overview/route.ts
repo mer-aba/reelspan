@@ -10,41 +10,33 @@ export const dynamic = 'force-dynamic'
 export async function GET() {
   const session = await getCurrentAdminSession()
   if (!session) return NextResponse.json({ error: 'Authentication required.' }, { status: 401 })
-  if (!canAccessAdminSection(session.role, 'enquiries')) return NextResponse.json({ error: 'You do not have access to enquiries.' }, { status: 403 })
-
+  const db = getFirebaseAdminDb()
+  const accessible = ['enquiries','leads','clients','projects','tasks','quotations','invoices'].filter(section => canAccessAdminSection(session.role, section as Parameters<typeof canAccessAdminSection>[1]))
+  if (!accessible.length) return NextResponse.json({ error: 'You do not have access to dashboard metrics.' }, { status: 403 })
   try {
-    const collection = getFirebaseAdminDb().collection('enquiries')
-    const statuses = ['new', 'under_review', 'awaiting_information', 'preparing_quotation', 'quotation_sent', 'converted', 'closed']
-    const [totalSnapshot, ...statusSnapshots] = await Promise.all([
-      collection.count().get(),
-      ...statuses.map((status) => collection.where('status', '==', status).count().get()),
+    const count = async (section: string, collection: string) => canAccessAdminSection(session.role, section as Parameters<typeof canAccessAdminSection>[1]) ? (await db.collection(collection).count().get()).data().count : null
+    const [enquiryCount, newEnquiries, activeEnquiries, convertedEnquiries, recentSnapshot, leads, clients, projects, tasks, quotations, invoices] = await Promise.all([
+      canAccessAdminSection(session.role, 'enquiries') ? db.collection('enquiries').count().get() : null,
+      canAccessAdminSection(session.role, 'enquiries') ? db.collection('enquiries').where('status','==','new').count().get() : null,
+      canAccessAdminSection(session.role, 'enquiries') ? db.collection('enquiries').where('status','in',['under_review','awaiting_information','preparing_quotation','quotation_sent']).count().get() : null,
+      canAccessAdminSection(session.role, 'enquiries') ? db.collection('enquiries').where('status','==','converted').count().get() : null,
+      canAccessAdminSection(session.role, 'enquiries') ? db.collection('enquiries').orderBy('createdAt','desc').limit(6).get() : null,
+      count('leads','leads'), count('clients','clients'), count('projects','projects'), count('tasks','tasks'), count('quotations','quotations'), count('invoices','invoices'),
     ])
-    const recentSnapshot = await collection.orderBy('createdAt', 'desc').limit(6).get()
-    const recent = recentSnapshot.docs.map((doc) => {
+    const recent = recentSnapshot?.docs.map(doc => {
       const data = doc.data()
-      const createdAt = data.createdAt instanceof Timestamp ? data.createdAt.toDate().toISOString() : null
-      return {
-        id: doc.id,
-        reference: typeof data.reference === 'string' && data.reference.startsWith('RSD-ENQ-') ? data.reference : `RSD-ENQ-${doc.id.slice(0, 8).toUpperCase()}`,
-        name: typeof data.name === 'string' ? data.name : 'Unnamed contact',
-        email: typeof data.email === 'string' ? data.email : '',
-        type: data.type === 'project' ? 'project' : 'contact',
-        service: typeof data.service === 'string' ? data.service : '',
-        status: typeof data.status === 'string' ? data.status : 'new',
-        createdAt,
-      }
-    })
-    const byStatus = Object.fromEntries(statuses.map((status, index) => [status, statusSnapshots[index].data().count]))
+      return { id: doc.id, reference: typeof data.reference === 'string' && data.reference.startsWith('RSD-ENQ-') ? data.reference : 'RSD-ENQ-'+doc.id.slice(0,8).toUpperCase(), name: typeof data.name === 'string' ? data.name : 'Unnamed contact', email: typeof data.email === 'string' ? data.email : '', type: data.type === 'project' ? 'project' : 'contact', service: typeof data.service === 'string' ? data.service : '', status: typeof data.status === 'string' ? data.status : 'new', createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate().toISOString() : null }
+    }) ?? []
     return NextResponse.json({
-      total: totalSnapshot.data().count,
-      new: byStatus.new ?? 0,
-      active: (byStatus.under_review ?? 0) + (byStatus.awaiting_information ?? 0) + (byStatus.preparing_quotation ?? 0) + (byStatus.quotation_sent ?? 0),
-      converted: byStatus.converted ?? 0,
-      closed: byStatus.closed ?? 0,
-      byStatus,
+      total: enquiryCount?.data().count ?? null,
+      new: newEnquiries?.data().count ?? null,
+      active: activeEnquiries?.data().count ?? null,
+      converted: convertedEnquiries?.data().count ?? null,
       recent,
+      canViewEnquiries: canAccessAdminSection(session.role, 'enquiries'),
+      counts: { leads, clients, projects, tasks, quotations, invoices },
     }, { headers: { 'Cache-Control': 'no-store' } })
   } catch {
-    return NextResponse.json({ error: 'Dashboard enquiry metrics could not be loaded.' }, { status: 500, headers: { 'Cache-Control': 'no-store' } })
+    return NextResponse.json({ error: 'Dashboard metrics could not be loaded.' }, { status: 500, headers: { 'Cache-Control': 'no-store' } })
   }
 }

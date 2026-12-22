@@ -76,8 +76,8 @@ export async function PATCH(request: NextRequest) {
       if (body.stage !== undefined) update.stage = body.stage
       if (body.nextFollowUpAt !== undefined) update.nextFollowUpAt = body.nextFollowUpAt ? Timestamp.fromDate(new Date(`${body.nextFollowUpAt}T12:00:00.000Z`)) : null
       if (body.estimatedValue !== undefined) update.estimatedValue = body.estimatedValue
-      if (body.lostReason !== undefined) update.lostReason = body.lostReason.trim()
-      transaction.update(ref, update)
+      if (typeof body.lostReason === 'string') update.lostReason = body.lostReason.trim()
+      transaction.update(ref, update as FirebaseFirestore.UpdateData<FirebaseFirestore.DocumentData>)
       transaction.create(activityRef, {
         type: body.stage !== undefined ? 'lead.stage_changed' : 'lead.updated',
         leadId: body.id,
@@ -96,4 +96,55 @@ export async function PATCH(request: NextRequest) {
     if (error instanceof Error && error.message === 'LEAD_NOT_FOUND') return fail('Lead not found.', 404)
     return fail('Lead changes could not be saved.', 500)
   }
+}
+
+
+export async function POST(request: NextRequest) {
+  const session = await getCurrentAdminSession()
+  if (!session) return fail('Authentication required.', 401)
+  if (!canAccessAdminSection(session.role, 'leads')) return fail('You do not have access to leads.', 403)
+  if (request.headers.get('origin') !== request.nextUrl.origin) return fail('Invalid request origin.', 403)
+
+  let body: Record<string, unknown>
+  try { body = await request.json() as Record<string, unknown> } catch { return fail('A valid request body is required.', 400) }
+  const name = typeof body.name === 'string' ? body.name.trim() : ''
+  const email = typeof body.primaryEmail === 'string' ? body.primaryEmail.trim().toLowerCase() : ''
+  const organisation = typeof body.organisation === 'string' ? body.organisation.trim() : ''
+  const source = typeof body.source === 'string' ? body.source.trim() : 'manual'
+  const allowedSources = ['manual', 'referral', 'phone', 'whatsapp', 'walk_in', 'social', 'email', 'event', 'other']
+  if (name.length < 2 || name.length > 120) return fail('Enter a contact name between 2 and 120 characters.', 400)
+  if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return fail('Enter a valid email address.', 400)
+  if (!allowedSources.includes(source)) return fail('Choose a valid lead source.', 400)
+  const stage = typeof body.stage === 'string' && stages.includes(body.stage as Stage) ? body.stage as Stage : 'new'
+  const nextFollowUpAt = typeof body.nextFollowUpAt === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(body.nextFollowUpAt)
+    ? Timestamp.fromDate(new Date(`${body.nextFollowUpAt}T12:00:00.000Z`)) : null
+  const fields = {
+    name, primaryEmail: email, organisation: organisation.slice(0, 160),
+    telephone: typeof body.telephone === 'string' ? body.telephone.trim().slice(0, 40) : '',
+    country: typeof body.country === 'string' ? body.country.trim().slice(0, 80) : '',
+    service: typeof body.service === 'string' ? body.service.trim().slice(0, 160) : '',
+    message: typeof body.message === 'string' ? body.message.trim().slice(0, 5000) : '',
+    budget: typeof body.budget === 'string' ? body.budget.trim().slice(0, 120) : '',
+    timeline: typeof body.timeline === 'string' ? body.timeline.trim().slice(0, 120) : '',
+    source, sourceType: 'manual', stage,
+    ownerUid: typeof body.ownerUid === 'string' && body.ownerUid.length <= 128 ? body.ownerUid : session.uid,
+    nextFollowUpAt,
+    createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(), createdBy: session.uid,
+  }
+  try {
+    const db = getFirebaseAdminDb()
+    const ref = db.collection('leads').doc()
+    const reference = `RSD-LEAD-${ref.id.slice(0, 8).toUpperCase()}`
+    const activityRef = db.collection('adminActivity').doc()
+    await db.runTransaction(async (transaction) => {
+      if (email) {
+        const duplicate = await transaction.get(db.collection('leads').where('primaryEmail', '==', email).limit(1))
+        if (!duplicate.empty) throw new Error('DUPLICATE_LEAD')
+      }
+      transaction.create(ref, { ...fields, reference })
+      transaction.create(activityRef, { type: 'lead.created', leadId: ref.id, leadReference: reference, source, actorUid: session.uid, actorEmail: session.email, actorName: session.name, createdAt: FieldValue.serverTimestamp() })
+    })
+    const saved = await ref.get()
+    return NextResponse.json({ lead: serialize(saved.id, saved.data() ?? {}) }, { status: 201, headers: { 'Cache-Control': 'no-store' } })
+  } catch (error) { if (error instanceof Error && error.message === 'DUPLICATE_LEAD') return fail('A lead with this email already exists. Open the existing record instead.', 409); return fail('The lead could not be created.', 500) }
 }
