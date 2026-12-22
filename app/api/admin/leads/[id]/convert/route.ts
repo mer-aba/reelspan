@@ -27,7 +27,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const leadSnapshot = await transaction.get(leadRef)
       if (!leadSnapshot.exists) throw new Error('LEAD_NOT_FOUND')
       const lead = leadSnapshot.data() ?? {}
-      if (lead.mergedInto) throw new Error('LEAD_MERGED')
+      if (lead.mergedInto || lead.mergeStatus === 'merging') throw new Error('LEAD_MERGED')
       if (typeof lead.clientId === 'string') return { clientId: lead.clientId, reference: lead.clientReference ?? '', alreadyConverted: true }
       if (lead.stage !== 'won') throw new Error('LEAD_NOT_WON')
       const email = typeof lead.primaryEmail === 'string' ? lead.primaryEmail.trim().toLowerCase() : ''
