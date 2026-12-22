@@ -18,6 +18,7 @@ import {
 import styles from './admin-pages.module.css'
 import { AdminSignInForm } from './admin-sign-in-form'
 import { AdminEnquiries } from './admin-enquiries'
+import { AdminClients } from './admin-clients'
 import { AdminOverviewLive } from './admin-overview-live'
 
 type AdminSection = 'enquiries' | 'clients' | 'insights' | 'quotations' | 'invoices' | 'projects' | 'tasks' | 'team' | 'activity' | 'settings'
@@ -90,7 +91,7 @@ export function isAdminSection(section: string): section is AdminSection {
   return Object.prototype.hasOwnProperty.call(sectionContent, section)
 }
 
-function PageHeading({ title, area, description, action, Icon }: { title: string; area: string; description: string; action: string; Icon: LucideIcon }) {
+function PageHeading({ title, area, description, action, Icon }: { title: string; area: string; description: string; action?: string; Icon: LucideIcon }) {
   return (
     <div className={styles.pageHeading}>
       <div>
@@ -98,9 +99,9 @@ function PageHeading({ title, area, description, action, Icon }: { title: string
         <h1 className={`${styles.pageTitle} font-serif`}>{title}</h1>
         <p className={styles.pageDescription}>{description}</p>
       </div>
-      <Button disabled title="This action will be enabled after Firebase setup" className={styles.primaryAction}>
+      {action && <Button disabled title="This action will be enabled after Firebase setup" className={styles.primaryAction}>
         <Plus data-icon="inline-start" aria-hidden="true" />{action}
-      </Button>
+      </Button>}
     </div>
   )
 }
@@ -120,6 +121,15 @@ export function AdminOverview() { return <AdminOverviewLive /> }
 export function AdminSectionPage({ section }: { section: AdminSection }) {
   const config = sectionContent[section]
   const Icon = config.icon
+
+  if (section === 'clients') {
+    return (
+      <div className={styles.page}>
+        <PageHeading title={config.title} area={config.area} description={config.description} Icon={Icon} />
+        <AdminClients />
+      </div>
+    )
+  }
 
   if (section === 'enquiries') {
     return (
