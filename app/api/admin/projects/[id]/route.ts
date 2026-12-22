@@ -44,7 +44,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
     const data = doc.data() ?? {}
     const timeline = [
-      ...activity.docs.map(item => {
+      ...activity.docs.filter(item => item.get('type') !== 'project.note_added').map(item => {
         const entry = item.data()
         return { id: item.id, kind: 'activity', type: entry.type ?? 'project.updated', summary: entry.summary ?? entry.milestoneTitle ?? entry.type ?? 'Project activity', actorName: entry.actorName ?? '', createdAt: iso(entry.createdAt) }
       }),

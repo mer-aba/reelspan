@@ -106,8 +106,11 @@ export function AdminProjectDetail({ id }: { id: string }) {
     event.preventDefault()
     setSaving(true); setError(''); setNotice('')
     try {
+      // Project managers cannot reassign the manager field; omit it unless the team directory is available to an administrator.
+      const { managerUid, ...editableFields } = fields
+      const changes = members.length > 0 ? fields : editableFields
       const response = await fetch('/api/admin/projects/' + encodeURIComponent(id), {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fields),
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(changes),
       })
       const payload = await response.json() as { project?: Project; error?: string }
       if (!response.ok || !payload.project) throw new Error(payload.error ?? 'Project details could not be saved.')
