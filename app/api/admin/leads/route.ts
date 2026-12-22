@@ -72,6 +72,7 @@ export async function PATCH(request: NextRequest) {
     await db.runTransaction(async (transaction) => {
       const current = await transaction.get(ref)
       if (!current.exists) throw new Error('LEAD_NOT_FOUND')
+      if (current.get('mergedInto')) throw new Error('LEAD_MERGED')
       const update: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp(), updatedBy: session.uid }
       if (body.stage !== undefined) update.stage = body.stage
       if (body.nextFollowUpAt !== undefined) update.nextFollowUpAt = body.nextFollowUpAt ? Timestamp.fromDate(new Date(`${body.nextFollowUpAt}T12:00:00.000Z`)) : null
@@ -94,6 +95,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ lead: serialize(saved.id, saved.data() ?? {}) }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     if (error instanceof Error && error.message === 'LEAD_NOT_FOUND') return fail('Lead not found.', 404)
+    if (error instanceof Error && error.message === 'LEAD_MERGED') return fail('This lead was merged. Open the surviving lead record.', 410)
     return fail('Lead changes could not be saved.', 500)
   }
 }
