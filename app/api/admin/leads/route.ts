@@ -46,7 +46,7 @@ export async function GET() {
   if (!canAccessAdminSection(session.role, 'leads')) return fail('You do not have access to leads.', 403)
   try {
     const snapshot = await getFirebaseAdminDb().collection('leads').orderBy('createdAt', 'desc').limit(250).get()
-    return NextResponse.json({ leads: snapshot.docs.map((doc) => serialize(doc.id, doc.data())) }, { headers: { 'Cache-Control': 'no-store' } })
+    return NextResponse.json({ leads: snapshot.docs.filter((doc) => !doc.get('mergedInto')).map((doc) => serialize(doc.id, doc.data())) }, { headers: { 'Cache-Control': 'no-store' } })
   } catch { return fail('Leads could not be loaded. Check the server Firebase configuration.', 500) }
 }
 
