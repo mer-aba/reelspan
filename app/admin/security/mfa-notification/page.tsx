@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ArrowRight, ShieldAlert, ShieldCheck } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+
 import styles from '@/components/admin/admin-pages.module.css'
 
 export default function AdminMfaNotificationPage() {
@@ -22,7 +22,7 @@ export default function AdminMfaNotificationPage() {
           <li>Sign in through the official Reel Span admin page and review your account security.</li>
           <li>Change your password and contact the account owner or administrator immediately.</li>
         </ul>
-        <Button type="button" className={styles.signInButton} onClick={() => window.location.assign('/admin/sign-in')}>Go to admin sign in <ArrowRight data-icon="inline-end" aria-hidden="true" /></Button>
+        <Link className={styles.signInButton} href="/admin/sign-in">Go to admin sign in <ArrowRight aria-hidden="true" /></Link>
         <p className={styles.signInCardIntro}>This is an informational security page. Firebase's built-in MFA enrolment notification is an alert, not an action-code link.</p>
       </section>
     </div>
