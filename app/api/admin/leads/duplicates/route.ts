@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
         if (!source.exists || source.get('clientId') || (source.get('mergedInto') && source.get('mergedInto') !== primaryId)) throw new Error('SOURCE_CHANGED')
       }
       tx.update(primaryRef, { mergeStatus: 'merging', updatedAt: FieldValue.serverTimestamp(), updatedBy: session.uid })
-      for (const ref of sourceRefs) tx.update(ref, { mergeStatus: 'merging', mergedInto: primaryId, mergedIntoReference: current.get('reference') ?? primaryId, updatedAt: FieldValue.serverTimestamp(), updatedBy: session.uid })
+      for (const ref of sourceRefs) tx.update(ref, { mergeStatus: 'merging', updatedAt: FieldValue.serverTimestamp(), updatedBy: session.uid })
     })
 
     let copiedNotes = 0, copiedInteractions = 0, relinkedEnquiries = 0, relinkedActivities = 0
@@ -102,12 +102,19 @@ export async function POST(request: NextRequest) {
       for (const write of batchWrites.slice(i, i + 400)) write(batch)
       await batch.commit()
     }
+    const mergedFields: Record<string, unknown> = {}
+    for (const field of ['name', 'organisation', 'primaryEmail', 'telephone', 'country', 'service', 'message', 'budget', 'timeline']) {
+      if (!(typeof primaryData[field] === 'string' && primaryData[field].trim())) {
+        const fallback = sources.map(source => source.get(field)).find(value => typeof value === 'string' && value.trim())
+        if (typeof fallback === 'string') mergedFields[field] = fallback
+      }
+    }
     const sourceEnquiryIds = new Set<string>(Array.isArray(primaryData.sourceEnquiryIds) ? primaryData.sourceEnquiryIds.filter((id: unknown): id is string => typeof id === 'string') : [])
     for (const source of sources) if (Array.isArray(source.get('sourceEnquiryIds'))) for (const id of source.get('sourceEnquiryIds') as unknown[]) if (typeof id === 'string') sourceEnquiryIds.add(id)
     const activityRef = db.collection('adminActivity').doc()
     const finalBatch = db.batch()
-    finalBatch.update(primaryRef, { sourceEnquiryIds: [...sourceEnquiryIds], mergedLeadIds: FieldValue.arrayUnion(...ids), mergeStatus: 'complete', updatedAt: FieldValue.serverTimestamp(), updatedBy: session.uid })
-    for (const ref of sourceRefs) finalBatch.update(ref, { mergeStatus: 'complete', mergedAt: FieldValue.serverTimestamp(), mergedBy: session.uid })
+    finalBatch.update(primaryRef, { ...mergedFields, sourceEnquiryIds: [...sourceEnquiryIds], mergedLeadIds: FieldValue.arrayUnion(...ids), mergeStatus: 'complete', updatedAt: FieldValue.serverTimestamp(), updatedBy: session.uid })
+    for (const ref of sourceRefs) finalBatch.update(ref, { mergeStatus: 'complete', mergedInto: primaryId, mergedIntoReference: primaryData.reference ?? primaryId, mergedAt: FieldValue.serverTimestamp(), mergedBy: session.uid })
     finalBatch.create(activityRef, { type: 'lead.records_merged', leadId: primaryId, leadReference: primaryData.reference ?? primaryId, mergedLeadIds: ids, summary: 'Duplicate lead records merged', actorUid: session.uid, actorEmail: session.email, actorName: session.name, createdAt: FieldValue.serverTimestamp() })
     await finalBatch.commit()
     return NextResponse.json({ success: true, primaryId, merged: ids.length, copiedNotes, copiedInteractions, relinkedEnquiries, relinkedActivities }, { headers: { 'Cache-Control': 'no-store' } })
