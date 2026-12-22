@@ -65,20 +65,24 @@ unset FIREBASE_SERVICE_ACCOUNT_JSON
 
 ## Branded email-verification experience
 
-The admin sign-in page sends Firebase email-verification requests with a return URL, and the app provides a custom verification-code handler at `/admin/verify-email`.
+The admin app uses one shared Firebase account-action handler at `/admin/account-action`. Firebase appends action parameters such as `mode`, `oobCode`, `apiKey`, `continueUrl`, and `lang`. The handler supports:
+- `verifyEmail`: checks the one-time code and only applies it after the user clicks the confirmation button.
+- `resetPassword`: validates the code, collects a new password, and completes the reset with Firebase.
+- `recoverEmail`: lets the account owner explicitly revert an unauthorised email-address change.
+- `verifyAndChangeEmail`: confirms a requested new email address where Firebase issues this action operation.
+
+The separate `/admin/security/mfa-notification` page provides branded security guidance for people who receive a multi-factor enrolment notification. Firebase's built-in MFA enrolment email is a notification rather than an action-code workflow; it does not have a corresponding `mode` for the custom action handler.
 
 For local development:
 1. In Firebase Console, open Authentication > Settings > Authorized domains and confirm `localhost` is present.
-2. Open Authentication > Templates > Email address verification and open the template's action URL settings.
-3. Set the custom action URL to `http://localhost:3000/admin/verify-email`.
-4. Set the sender display name to `Reel Span Digital`. Set the reply-to address to `management@reelspandigital.ltd` if you want replies to reach the operations mailbox.
-5. Save the template and send a test verification email from the admin sign-in page using an unverified test account.
+2. Open Authentication > Templates.
+3. Edit each action email template (Email address verification, Password reset, and Email address change), choose **Customize action URL**, and set it to `http://localhost:3000/admin/account-action`. Firebase documents that the custom action URL is shared across the project's account-management email templates.
+4. Under **Customize domain**, retain the verified Reel Span custom sender domain already configured in Firebase. Keep the sender name as `Reel Span Digital` and use the configured Firebase no-reply sender. No Zoho SMTP integration is required.
+5. Save and test each action with a dedicated test account. Do not use an active production administrator account to test password resets or email changes.
 
-The custom handler checks the Firebase action code and applies it with the Firebase client SDK. Firebase remains responsible for generating, signing, expiring, and validating the one-time code. The page does not trust a client-supplied email address.
+Firebase's built-in email service supports sender name, From address/domain, reply-to, and subject customisation. With the built-in sender, only the password-reset message body is editable; the verification, email-change, and MFA notification bodies remain Firebase-managed. See the Firebase documentation for [custom account-management emails](https://firebase.google.com/docs/auth/customize-auth-emails) and [custom action handlers](https://firebase.google.com/docs/auth/custom-email-handler).
 
-**Sender limitation:** Firebase's built-in Authentication email service does not let the app choose an arbitrary Zoho sender address such as `noreply@reelspandigital.ltd`. The template supports a sender display name and reply-to configuration, but a branded company-domain From address requires a separate server-side email transport (for example, Zoho SMTP) and Firebase Admin SDK-generated verification links. Do not put SMTP credentials in browser variables.
-
-For a production deployment, replace the localhost action URL with the final HTTPS admin URL and add that domain to Firebase Authentication's authorised domains before sending production verification emails.
+For a production deployment, replace the localhost action URL with the final HTTPS admin URL and ensure that domain is authorised in Firebase Authentication before sending production emails.
 
 ## Environment variables
 
