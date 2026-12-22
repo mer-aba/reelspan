@@ -106,7 +106,7 @@ export function AdminLeadDetail({ id }: { id: string }) {
       const response = await fetch('/api/admin/leads/' + encodeURIComponent(id), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ body: note, interactionType, outcome, nextAction, occurredAt: occurredAt || null }),
+        body: JSON.stringify({ body: note, interactionType, outcome, nextAction, occurredAt: occurredAt ? new Date(occurredAt).toISOString() : null }),
       })
       const payload = await response.json()
       if (!response.ok) throw new Error(payload.error ?? 'Note could not be saved.')
