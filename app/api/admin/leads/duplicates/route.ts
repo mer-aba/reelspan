@@ -50,6 +50,7 @@ export async function POST(request: NextRequest) {
   const sourceIds = Array.isArray(body.sourceIds) ? body.sourceIds : []
   if (!primaryId || primaryId.length > 128 || primaryId.includes('/') || sourceIds.length < 1 || sourceIds.length > 4 || sourceIds.some(id => typeof id !== 'string' || !id || id.length > 128 || id.includes('/') || id === primaryId) || new Set(sourceIds).size !== sourceIds.length) return fail('Choose one primary lead and between one and four different duplicate records.', 400)
   const ids = sourceIds as string[]
+  const mergeJobId = [primaryId, ...ids.slice().sort()].join(':')
   try {
     const db = getFirebaseAdminDb(), primaryRef = db.collection('leads').doc(primaryId), sourceRefs = ids.map(id => db.collection('leads').doc(id))
     const allRefs = [primaryRef, ...sourceRefs]
@@ -62,16 +63,18 @@ export async function POST(request: NextRequest) {
     if (sources.some(s => !s.exists)) return fail('One or more duplicate leads could not be found. Refresh the duplicate review.', 404)
     if (sources.some(s => s.get('clientId'))) return fail('A converted lead cannot be merged. Review its linked client first.', 409)
     if (sources.some(s => s.get('mergedInto') && s.get('mergedInto') !== primaryId)) return fail('A duplicate has already been merged into another lead. Refresh and review the current records.', 409)
+    if (sources.some(s => s.get('mergedInto') === primaryId && s.get('mergeStatus') === 'complete')) return fail('This duplicate has already been merged into the selected lead.', 409)
 
     await db.runTransaction(async tx => {
       const current = await tx.get(primaryRef)
       if (!current.exists || current.get('mergedInto') || current.get('clientId')) throw new Error('PRIMARY_CHANGED')
+      if (current.get('mergeStatus') === 'merging' && current.get('mergeJobId') !== mergeJobId) throw new Error('MERGE_IN_PROGRESS')
       for (const ref of sourceRefs) {
         const source = await tx.get(ref)
-        if (!source.exists || source.get('clientId') || (source.get('mergedInto') && source.get('mergedInto') !== primaryId)) throw new Error('SOURCE_CHANGED')
+        if (!source.exists || source.get('clientId') || (source.get('mergedInto') && source.get('mergedInto') !== primaryId) || (source.get('mergeStatus') === 'merging' && source.get('mergeJobId') !== mergeJobId)) throw new Error('SOURCE_CHANGED')
       }
-      tx.update(primaryRef, { mergeStatus: 'merging', updatedAt: FieldValue.serverTimestamp(), updatedBy: session.uid })
-      for (const ref of sourceRefs) tx.update(ref, { mergeStatus: 'merging', updatedAt: FieldValue.serverTimestamp(), updatedBy: session.uid })
+      tx.update(primaryRef, { mergeStatus: 'merging', mergeJobId, updatedAt: FieldValue.serverTimestamp(), updatedBy: session.uid })
+      for (const ref of sourceRefs) tx.update(ref, { mergeStatus: 'merging', mergeJobId, updatedAt: FieldValue.serverTimestamp(), updatedBy: session.uid })
     })
 
     let copiedNotes = 0, copiedInteractions = 0, relinkedEnquiries = 0, relinkedActivities = 0
@@ -91,7 +94,7 @@ export async function POST(request: NextRequest) {
         batchWrites.push(batch => batch.update(enquiry.ref, { leadId: primaryId, leadReference: primaryData.reference ?? primaryId, mergedFromLeadId: source.id, updatedAt: FieldValue.serverTimestamp() }))
         relinkedEnquiries++
       }
-      const activities = await db.collection('adminActivity').where('leadId', '==', source.id).limit(300).get()
+      const activities = await db.collection('adminActivity').where('leadId', '==', source.id).get()
       for (const activity of activities.docs) {
         batchWrites.push(batch => batch.update(activity.ref, { leadId: primaryId, leadReference: primaryData.reference ?? primaryId, mergedFromLeadId: source.id }))
         relinkedActivities++
@@ -121,6 +124,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     const message = error instanceof Error ? error.message : ''
     if (message === 'PRIMARY_CHANGED' || message === 'SOURCE_CHANGED') return fail('The lead records changed during review. Refresh and try again.', 409)
+    if (message === 'MERGE_IN_PROGRESS') return fail('Another merge is already in progress for this lead. Refresh before trying again.', 409)
     return fail('The merge could not be completed. The records have been retained for safe recovery; refresh before retrying.', 500)
   }
 }
