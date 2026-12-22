@@ -69,7 +69,11 @@ export async function POST(request: NextRequest) {
     if (!existing.empty) return fail('A client with this email address already exists.', 409)
     const ref = db.collection('clients').doc()
     const client = { ...fields, reference: `RSD-CLI-${ref.id.slice(0, 8).toUpperCase()}`, status: 'active', source: 'manual', createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(), createdBy: session.uid }
-    await ref.set(client)
+    const activityRef = db.collection('adminActivity').doc()
+    await db.runTransaction(async (transaction) => {
+      transaction.create(ref, client)
+      transaction.create(activityRef, { type: 'client.created', clientId: ref.id, clientReference: client.reference, actorUid: session.uid, actorEmail: session.email, actorName: session.name, createdAt: FieldValue.serverTimestamp() })
+    })
     return NextResponse.json({ client: serialize(ref.id, { ...client, createdAt: null, updatedAt: null }) }, { status: 201, headers: { 'Cache-Control': 'no-store' } })
   } catch {
     return fail('The client record could not be created.', 500)
