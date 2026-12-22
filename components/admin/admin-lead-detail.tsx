@@ -14,7 +14,7 @@ type Lead = {
   nextFollowUpAt: string | null; estimatedValue: number | null; lostReason: string
   clientId: string | null; clientReference: string | null; createdAt: string | null; updatedAt: string | null
 }
-type Entry = { id: string; type: string; body: string; actorName: string; createdAt: string | null }
+type Entry = { id: string; type: string; interactionType?: string; body: string; outcome?: string; nextAction?: string; actorName: string; createdAt: string | null }
 type TeamMember = { uid: string; displayName: string; email: string; role: string }
 
 const stages = [
@@ -33,6 +33,10 @@ export function AdminLeadDetail({ id }: { id: string }) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [note, setNote] = useState('')
+  const [interactionType, setInteractionType] = useState('note')
+  const [outcome, setOutcome] = useState('')
+  const [nextAction, setNextAction] = useState('')
+  const [occurredAt, setOccurredAt] = useState('')
   const [follow, setFollow] = useState('')
   const [value, setValue] = useState('')
   const router = useRouter()
@@ -94,7 +98,7 @@ export function AdminLeadDetail({ id }: { id: string }) {
     }
   }
 
-  async function addNote(event: FormEvent<HTMLFormElement>) {
+  async function addInteraction(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSaving(true)
     setError('')
@@ -102,13 +106,16 @@ export function AdminLeadDetail({ id }: { id: string }) {
       const response = await fetch('/api/admin/leads/' + encodeURIComponent(id), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ body: note }),
+        body: JSON.stringify({ body: note, interactionType, outcome, nextAction, occurredAt: occurredAt ? new Date(occurredAt).toISOString() : null }),
       })
       const payload = await response.json()
       if (!response.ok) throw new Error(payload.error ?? 'Note could not be saved.')
       setNote('')
+      setOutcome('')
+      setNextAction('')
+      setOccurredAt('')
       await load()
-      setNotice('Internal note added.')
+      setNotice(interactionType === 'note' ? 'Internal note added.' : 'Interaction recorded.')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Note could not be saved.')
     } finally {
@@ -149,9 +156,19 @@ export function AdminLeadDetail({ id }: { id: string }) {
       </div>
 
       <section className={styles.card}>
-        <span>INTERNAL CONVERSATION</span><h2>Notes and activity</h2>
-        <form onSubmit={addNote}><textarea required minLength={2} maxLength={4000} rows={3} value={note} onChange={event => setNote(event.target.value)} placeholder="Record a call, WhatsApp discussion, decision or next action…" /><Button type="submit" disabled={saving || note.trim().length < 2}>Add internal note</Button></form>
-        <div className={styles.timeline}>{timeline.map(item => <article key={item.id}><b>{item.type.replaceAll('.', ' ').replaceAll('_', ' ')}</b><p>{item.body}</p><small>{item.actorName || 'Team member'} · {item.createdAt ? new Date(item.createdAt).toLocaleString('en-UG') : 'Time unavailable'}</small></article>)}{timeline.length === 0 && <p>No activity recorded yet.</p>}</div>
+        <span>CRM INTERACTION HISTORY</span><h2>Log an interaction</h2>
+        <form onSubmit={addInteraction}>
+          <label>Interaction type<select value={interactionType} onChange={event => setInteractionType(event.target.value)}><option value="note">Internal note</option><option value="call">Phone call</option><option value="email">Email</option><option value="whatsapp">WhatsApp</option><option value="meeting">Meeting</option></select></label>
+          <label>Summary *<textarea required minLength={2} maxLength={4000} rows={3} value={note} onChange={event => setNote(event.target.value)} placeholder="What was discussed or agreed?" /></label>
+          {interactionType !== 'note' && <>
+            <label>Outcome<input maxLength={1000} value={outcome} onChange={event => setOutcome(event.target.value)} placeholder="e.g. Client requested a revised quotation" /></label>
+            <label>Next action<input maxLength={1000} value={nextAction} onChange={event => setNextAction(event.target.value)} placeholder="e.g. Send revised quotation" /></label>
+            <label>Date and time<input type="datetime-local" value={occurredAt} onChange={event => setOccurredAt(event.target.value)} /></label>
+          </>}
+          <Button type="submit" disabled={saving || note.trim().length < 2}>Save {interactionType === 'note' ? 'note' : 'interaction'}</Button>
+        </form>
+        <h2>Timeline</h2>
+        <div className={styles.timeline}>{timeline.map(item => <article key={item.id}><b>{(item.interactionType || item.type).replaceAll('.', ' ').replaceAll('_', ' ')}</b><p>{item.body}</p>{item.outcome && <p><strong>Outcome:</strong> {item.outcome}</p>}{item.nextAction && <p><strong>Next action:</strong> {item.nextAction}</p>}<small>{item.actorName || 'Team member'} · {item.createdAt ? new Date(item.createdAt).toLocaleString('en-UG') : 'Time unavailable'}</small></article>)}{timeline.length === 0 && <p>No activity recorded yet.</p>}</div>
       </section>
     </div>
   )
