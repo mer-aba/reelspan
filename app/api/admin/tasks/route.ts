@@ -3,6 +3,7 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore'
 import { getFirebaseAdminDb } from '@/lib/firebase/admin'
 import { getCurrentAdminSession } from '@/lib/admin/auth'
 import { canAccessAdminSection } from '@/lib/admin/permissions'
+import { createAdminNotification } from '@/lib/admin/notifications'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -78,6 +79,20 @@ export async function POST(request: NextRequest) {
         createdAt: FieldValue.serverTimestamp(),
       })
     })
+    if (assigneeUid !== session.uid) {
+      await createAdminNotification({
+        recipientUid: assigneeUid, type: 'task_assigned', title: 'New task assigned',
+        message: title, href: '/admin/tasks', sourceType: 'task', sourceId: ref.id,
+        dedupeKey: `task:assigned:${ref.id}:${assigneeUid}`,
+      }).catch(() => undefined)
+    }
+    if (typeof body.assigneeUid === 'string' && body.assigneeUid && body.assigneeUid !== previousAssigneeUid && body.assigneeUid !== session.uid) {
+      await createAdminNotification({
+        recipientUid: body.assigneeUid, type: 'task_assigned', title: 'Task assigned to you',
+        message: 'You have been assigned a task.', href: '/admin/tasks', sourceType: 'task', sourceId: body.id,
+        dedupeKey: `task:reassigned:${body.id}:${body.assigneeUid}:${Date.now()}`,
+      }).catch(() => undefined)
+    }
     const saved = await ref.get()
     return NextResponse.json({ task: serialise(saved.id, saved.data() ?? {}) }, { status: 201, headers: { 'Cache-Control': 'no-store' } })
   } catch {
@@ -103,9 +118,11 @@ export async function PATCH(request: NextRequest) {
     const db = getFirebaseAdminDb()
     const ref = db.collection('tasks').doc(body.id)
     const activity = db.collection('adminActivity').doc()
+    let previousAssigneeUid = ''
     await db.runTransaction(async transaction => {
       const current = await transaction.get(ref)
       if (!current.exists) throw new Error('NOT_FOUND')
+      previousAssigneeUid = current.get('assigneeUid') ?? ''
       const update: FirebaseFirestore.UpdateData<FirebaseFirestore.DocumentData> = {
         updatedAt: FieldValue.serverTimestamp(), updatedBy: session.uid,
       }
