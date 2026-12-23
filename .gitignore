@@ -25,3 +25,9 @@ next-env.d.ts
 .DS_Store
 .vscode/
 .idea/
+
+# Cloudflare local tooling and generated output
+.dev.vars*
+/.wrangler/
+/.open-next/
+/cloudflare-env.d.ts
