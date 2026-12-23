@@ -10,13 +10,14 @@ This is deployment scaffolding, not a production deployment. Do not run `pnpm cl
 
 1. The Cloudflare scripts use `pnpm dlx` to run the OpenNext adapter and Wrangler without adding deployment dependencies to the application lockfile during this initial compatibility investigation.
 
-2. Copy the required application environment values into the local Worker environment. Keep service-account credentials and `CRON_SECRET` out of Git:
+2. Create local build-time and Worker-runtime environment files. Both are ignored by Git:
 
    ```bash
+   cp .env.example .env.local
    cp .env.example .dev.vars
    ```
 
-   Populate `NEXT_PUBLIC_FIREBASE_*`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `OPERATIONS_HOSTNAME`, and a strong random `CRON_SECRET`. Use a non-production Firebase project for testing where possible.
+   Put the `NEXT_PUBLIC_FIREBASE_*` values in `.env.local` because Next.js embeds these at build time. Put `FIREBASE_SERVICE_ACCOUNT_JSON`, `OPERATIONS_HOSTNAME`, and a strong random `CRON_SECRET` in `.dev.vars` for the Worker runtime. If a build-time server operation needs Firebase credentials, supply that server-only value to the build environment as well. Use a non-production Firebase project for testing where possible.
 
 3. Generate Cloudflare binding types and build/preview:
 
