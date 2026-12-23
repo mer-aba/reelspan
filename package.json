@@ -9,10 +9,10 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "admin:set-claims": "node scripts/set-admin-claims.mjs",
-    "cloudflare:build": "pnpm dlx @opennextjs/cloudflare build",
-    "cloudflare:preview": "pnpm cloudflare:build && pnpm dlx @opennextjs/cloudflare preview",
-    "cloudflare:deploy": "pnpm cloudflare:build && pnpm dlx @opennextjs/cloudflare deploy",
-    "cloudflare:types": "pnpm dlx wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
+    "cloudflare:build": "pnpm dlx @opennextjs/cloudflare@latest build",
+    "cloudflare:preview": "pnpm cloudflare:build && pnpm dlx @opennextjs/cloudflare@latest preview",
+    "cloudflare:deploy": "pnpm cloudflare:build && pnpm dlx @opennextjs/cloudflare@latest deploy",
+    "cloudflare:types": "pnpm dlx wrangler@latest types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
