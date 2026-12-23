@@ -3,6 +3,7 @@ import { FieldValue, Timestamp, type DocumentData } from 'firebase-admin/firesto
 import { getFirebaseAdminDb } from '@/lib/firebase/admin'
 import { getCurrentAdminSession } from '@/lib/admin/auth'
 import { canAccessAdminSection } from '@/lib/admin/permissions'
+import { createAdminNotification } from '@/lib/admin/notifications'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -92,6 +93,17 @@ export async function PATCH(request: NextRequest) {
       })
     })
     const saved = await ref.get()
+    if (body.nextFollowUpAt && typeof body.nextFollowUpAt === 'string') {
+      const ownerUid = saved.get('ownerUid')
+      if (typeof ownerUid === 'string' && ownerUid && ownerUid !== session.uid) {
+        await createAdminNotification({
+          recipientUid: ownerUid, type: 'lead_follow_up', title: 'Lead follow-up scheduled',
+          message: `Follow up with ${saved.get('name') ?? saved.get('reference') ?? 'your lead'} on ${body.nextFollowUpAt}.`,
+          href: `/admin/leads/${body.id}`, sourceType: 'lead', sourceId: body.id,
+          dedupeKey: `lead:followup:${body.id}:${body.nextFollowUpAt}`,
+        }).catch(() => undefined)
+      }
+    }
     return NextResponse.json({ lead: serialize(saved.id, saved.data() ?? {}) }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     if (error instanceof Error && error.message === 'LEAD_NOT_FOUND') return fail('Lead not found.', 404)

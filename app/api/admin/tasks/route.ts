@@ -3,6 +3,7 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore'
 import { getFirebaseAdminDb } from '@/lib/firebase/admin'
 import { getCurrentAdminSession } from '@/lib/admin/auth'
 import { canAccessAdminSection } from '@/lib/admin/permissions'
+import { createAdminNotification } from '@/lib/admin/notifications'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -78,6 +79,13 @@ export async function POST(request: NextRequest) {
         createdAt: FieldValue.serverTimestamp(),
       })
     })
+    if (assigneeUid !== session.uid) {
+      await createAdminNotification({
+        recipientUid: assigneeUid, type: 'task_assigned', title: 'New task assigned',
+        message: title, href: '/admin/tasks', sourceType: 'task', sourceId: ref.id,
+        dedupeKey: `task:assigned:${ref.id}:${assigneeUid}`,
+      }).catch(() => undefined)
+    }
     const saved = await ref.get()
     return NextResponse.json({ task: serialise(saved.id, saved.data() ?? {}) }, { status: 201, headers: { 'Cache-Control': 'no-store' } })
   } catch {
@@ -103,9 +111,13 @@ export async function PATCH(request: NextRequest) {
     const db = getFirebaseAdminDb()
     const ref = db.collection('tasks').doc(body.id)
     const activity = db.collection('adminActivity').doc()
+    let previousAssigneeUid = ''
+    let taskCreatorUid = ''
     await db.runTransaction(async transaction => {
       const current = await transaction.get(ref)
       if (!current.exists) throw new Error('NOT_FOUND')
+      previousAssigneeUid = current.get('assigneeUid') ?? ''
+      taskCreatorUid = current.get('createdBy') ?? ''
       const update: FirebaseFirestore.UpdateData<FirebaseFirestore.DocumentData> = {
         updatedAt: FieldValue.serverTimestamp(), updatedBy: session.uid,
       }
@@ -130,6 +142,21 @@ export async function PATCH(request: NextRequest) {
         createdAt: FieldValue.serverTimestamp(),
       })
     })
+    if (typeof body.assigneeUid === 'string' && body.assigneeUid && body.assigneeUid !== previousAssigneeUid && body.assigneeUid !== session.uid) {
+      await createAdminNotification({
+        recipientUid: body.assigneeUid, type: 'task_assigned', title: 'Task assigned to you',
+        message: 'You have been assigned a task.', href: '/admin/tasks', sourceType: 'task', sourceId: body.id,
+        dedupeKey: `task:reassigned:${activity.id}:${body.assigneeUid}`,
+      }).catch(() => undefined)
+    }
+    if (typeof body.status === 'string' && taskCreatorUid && taskCreatorUid !== session.uid) {
+      await createAdminNotification({
+        recipientUid: taskCreatorUid, type: 'task_updated', title: 'Task status updated',
+        message: `A task status was changed to ${body.status.replaceAll('_', ' ')}.`,
+        href: '/admin/tasks', sourceType: 'task', sourceId: body.id,
+        dedupeKey: `task:status:${activity.id}:${body.status}`,
+      }).catch(() => undefined)
+    }
     const saved = await ref.get()
     return NextResponse.json({ task: serialise(saved.id, saved.data() ?? {}) }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {

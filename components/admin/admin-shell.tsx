@@ -12,6 +12,7 @@ import type { AdminRole } from '@/lib/admin/roles'
 import {
   Activity,
   BookOpenText,
+  Bell,
   ChevronDown,
   CircleAlert,
   FileText,
@@ -28,11 +29,11 @@ import {
   Target,
   Users,
   UsersRound,
-  Bell,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import styles from './admin-shell.module.css'
+import { AdminNotificationBell } from './admin-notification-bell'
 
 type AdminSession = { uid: string; email: string; name: string; role: AdminRole }
 
@@ -66,6 +67,7 @@ const navigationGroups = [
     items: [
       { label: 'Team', href: '/admin/team', icon: UsersRound },
       { label: 'Activity', href: '/admin/activity', icon: Activity },
+      { label: 'Notifications', href: '/admin/notifications', icon: Bell },
       { label: 'Settings', href: '/admin/settings', icon: Settings2 },
     ],
   },
@@ -206,9 +208,7 @@ export function AdminShell({ children, session }: { children: ReactNode; session
               <span>Search workspace</span>
               <kbd>⌘ K</kbd>
             </Button>
-            <Button variant="ghost" size="icon" className={styles.notificationButton} disabled aria-label="Notifications unavailable until setup" title="Notifications are not connected">
-              <Bell aria-hidden="true" />
-            </Button>
+            <AdminNotificationBell />
             <span className={styles.topbarDivider} aria-hidden="true" />
             <div className={styles.accountLink}>
               <span className={styles.accountMark} aria-hidden="true">{session?.name.slice(0, 1).toUpperCase() ?? "—"}</span>

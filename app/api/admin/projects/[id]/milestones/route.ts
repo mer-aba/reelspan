@@ -3,6 +3,7 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore'
 import { getFirebaseAdminDb } from '@/lib/firebase/admin'
 import { getCurrentAdminSession } from '@/lib/admin/auth'
 import { canAccessAdminSection } from '@/lib/admin/permissions'
+import { createAdminNotification } from '@/lib/admin/notifications'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -55,6 +56,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         actorName: session.name, createdAt: FieldValue.serverTimestamp(),
       })
     })
+    const managerUid = project.get('managerUid')
+    if (typeof managerUid === 'string' && managerUid && managerUid !== session.uid) {
+      await createAdminNotification({
+        recipientUid: managerUid, type: 'milestone_due', title: 'New project milestone',
+        message: dueDate ? `${title} · due ${dueDate}` : title, href: `/admin/projects/${id}`,
+        sourceType: 'milestone', sourceId: ref.id,
+        dedupeKey: `milestone:created:${ref.id}:${managerUid}`,
+      }).catch(() => undefined)
+    }
     return NextResponse.json({
       milestone: { id: ref.id, title, description, dueDate, status: 'not_started' },
     }, { status: 201, headers: { 'Cache-Control': 'no-store' } })
@@ -117,6 +127,18 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       })
     })
     const saved = await ref.get()
+    if (typeof body.dueDate === 'string' && body.dueDate) {
+      const project = await projectRef.get()
+      const managerUid = project.get('managerUid')
+      if (typeof managerUid === 'string' && managerUid && managerUid !== session.uid) {
+        await createAdminNotification({
+          recipientUid: managerUid, type: 'milestone_due', title: 'Milestone deadline updated',
+          message: `${saved.get('title') ?? 'Project milestone'} · due ${body.dueDate}`,
+          href: `/admin/projects/${id}`, sourceType: 'milestone', sourceId: ref.id,
+          dedupeKey: `milestone:deadline:${ref.id}:${body.dueDate}:${managerUid}`,
+        }).catch(() => undefined)
+      }
+    }
     const data = saved.data() ?? {}
     return NextResponse.json({
       milestone: {

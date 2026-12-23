@@ -1,6 +1,6 @@
 import type { AdminRole } from './roles'
 
-export type AdminSectionKey = 'enquiries' | 'leads' | 'clients' | 'insights' | 'quotations' | 'invoices' | 'projects' | 'tasks' | 'team' | 'activity' | 'settings'
+export type AdminSectionKey = 'enquiries' | 'leads' | 'clients' | 'insights' | 'quotations' | 'invoices' | 'projects' | 'tasks' | 'team' | 'activity' | 'settings' | 'notifications'
 
 const permissions: Record<AdminSectionKey, AdminRole[]> = {
   enquiries: ['owner', 'administrator', 'sales', 'enquiries'],
@@ -14,6 +14,7 @@ const permissions: Record<AdminSectionKey, AdminRole[]> = {
   team: ['owner', 'administrator'],
   activity: ['owner', 'administrator'],
   settings: ['owner', 'administrator'],
+  notifications: ['owner', 'administrator', 'sales', 'enquiries', 'project_manager', 'content_editor', 'finance'],
 }
 
 export function canAccessAdminSection(role: AdminRole, section: AdminSectionKey) {
