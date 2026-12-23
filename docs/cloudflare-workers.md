@@ -8,13 +8,7 @@ This is deployment scaffolding, not a production deployment. Do not run `pnpm cl
 
 ## Local setup
 
-1. Install the OpenNext adapter and Wrangler as development dependencies when preparing the local environment:
-
-   ```bash
-   pnpm add -D @opennextjs/cloudflare wrangler
-   ```
-
-   The package scripts currently use `pnpm dlx` so the deployment scaffold does not force a lockfile change before local compatibility testing. After installing the dependencies, the scripts will resolve the locally installed tools.
+1. The Cloudflare scripts use `pnpm dlx` to run the OpenNext adapter and Wrangler without adding deployment dependencies to the application lockfile during this initial compatibility investigation.
 
 2. Copy the required application environment values into the local Worker environment. Keep service-account credentials and `CRON_SECRET` out of Git:
 
