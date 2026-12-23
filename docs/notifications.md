@@ -14,9 +14,11 @@ The collection is server-only. All reads and mutations pass through authenticate
 
 ## Scheduled reminders
 
-The protected `/api/admin/notifications/reminders` endpoint scans due and overdue tasks, milestones and CRM follow-ups. Vercel Cron invokes it daily; configure `CRON_SECRET` in the deployment environment. The endpoint requires an exact Bearer token match and uses deterministic daily reminder keys. Task reminders go to the assignee (or creator fallback), milestone reminders go to the project manager, and lead follow-ups go to the lead owner.
+The protected `/api/admin/notifications/reminders` endpoint scans due and overdue tasks, milestones and CRM follow-ups. The hosting scheduler invokes it daily. The endpoint requires an exact `Bearer CRON_SECRET` match and uses deterministic reminder keys. Task reminders go to the assignee (or creator fallback), milestone reminders go to the project manager, and lead follow-ups go to the lead owner.
 
-The daily Vercel schedule is UTC 06:00 (09:00 East Africa Time). Manual invocation is possible with the same Bearer token. Deploy the notification history composite index using `firebase deploy --only firestore:indexes` after confirming the Firebase project target.
+For Cloudflare Workers, the custom Worker scheduled handler invokes the Next.js route internally and injects the Worker secret. The schedule is UTC 06:00 (09:00 East Africa Time). The endpoint remains independently protected; do not expose or commit the secret. For local/manual testing, set `CRON_SECRET` in the local environment and send the matching Bearer token.
+
+Deploy the notification history composite index using `firebase deploy --only firestore:indexes` after confirming the Firebase project target.
 
 ## Operational notes
 
@@ -24,4 +26,4 @@ The daily Vercel schedule is UTC 06:00 (09:00 East Africa Time). Manual invocati
 - Notification history is available at `/admin/notifications`.
 - No email, SMS or WhatsApp delivery is performed.
 - Firestore rules deny direct client access; the server uses Firebase Admin after validating the signed admin session.
-- Reminder generation is bounded to 500 records per source per run. Monitor the response's scanned counts if the company grows beyond that volume.
+- Reminder generation is bounded to 500 records per source per run. Monitor scanned counts and consider pagination/batching as data volume grows.
