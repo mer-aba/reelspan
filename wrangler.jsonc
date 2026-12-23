@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "reel-span-digital",
+  "main": "./cloudflare-worker.ts",
+  "compatibility_date": "2026-12-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./.open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true },
+  "triggers": {
+    "crons": ["0 6 * * *"]
+  }
+}
