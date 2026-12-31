@@ -3,8 +3,11 @@ pmOnFail: ignore
 minimumReleaseAgeExclude:
   - '@next/*'
   - next
+  - wrangler@4.177.0
 
 allowBuilds:
   '@firebase/util': true
+  esbuild: true
   protobufjs: true
   re2: true
+  workerd: true
