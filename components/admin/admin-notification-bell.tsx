@@ -27,7 +27,7 @@ export function AdminNotificationBell() {
     try {
       const response = await fetch('/api/admin/notifications', { cache: 'no-store' })
       if (!response.ok) return
-      const data = await response.json()
+      const data = await response.json() as { notifications?: Notification[]; unreadCount?: number }
       setItems(data.notifications ?? [])
       setUnread(data.unreadCount ?? 0)
     } catch { /* Keep the last known notification state during transient failures. */ }
