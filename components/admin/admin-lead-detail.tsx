@@ -46,7 +46,7 @@ export function AdminLeadDetail({ id }: { id: string }) {
     setError('')
     try {
       const response = await fetch('/api/admin/leads/' + encodeURIComponent(id), { cache: 'no-store' })
-      const payload = await response.json()
+      const payload = await response.json() as { lead: Lead; timeline?: Entry[]; mergedInto?: string; error?: string }
       if (response.status === 410 && typeof payload.mergedInto === 'string') { router.replace('/admin/leads/' + encodeURIComponent(payload.mergedInto)); return }
       if (!response.ok) throw new Error(payload.error ?? 'Lead could not be loaded.')
       setLead(payload.lead)
@@ -56,7 +56,7 @@ export function AdminLeadDetail({ id }: { id: string }) {
 
       const teamResponse = await fetch('/api/admin/team', { cache: 'no-store' })
       if (teamResponse.ok) {
-        const teamPayload = await teamResponse.json()
+        const teamPayload = await teamResponse.json() as { members?: TeamMember[] }
         setMembers(Array.isArray(teamPayload.members) ? teamPayload.members : [])
         setCanAssign(true)
       } else {
@@ -88,7 +88,7 @@ export function AdminLeadDetail({ id }: { id: string }) {
           ...(canAssign ? { ownerUid: lead.ownerUid ?? '' } : {}),
         }),
       })
-      const payload = await response.json()
+      const payload = await response.json() as { lead: Partial<Lead>; error?: string }
       if (!response.ok) throw new Error(payload.error ?? 'Lead could not be saved.')
       setLead({ ...lead, ...payload.lead })
       setNotice('Lead details saved and logged.')
@@ -109,7 +109,7 @@ export function AdminLeadDetail({ id }: { id: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ body: note, interactionType, outcome, nextAction, occurredAt: occurredAt ? new Date(occurredAt).toISOString() : null }),
       })
-      const payload = await response.json()
+      const payload = await response.json() as { error?: string }
       if (!response.ok) throw new Error(payload.error ?? 'Note could not be saved.')
       setNote('')
       setOutcome('')

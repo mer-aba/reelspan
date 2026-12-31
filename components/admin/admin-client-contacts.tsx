@@ -63,7 +63,7 @@ export function AdminClientContacts({ clientId }: { clientId: string }) {
     setSaving(true); setError('')
     try {
       const response = await fetch('/api/admin/clients/' + encodeURIComponent(clientId) + '/contacts/' + encodeURIComponent(contact.id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isActive: false }) })
-      const payload = await response.json()
+      const payload = await response.json() as { error?: string }
       if (!response.ok) throw new Error(payload.error ?? 'Contact could not be deactivated.')
       setNotice('Representative deactivated.'); await load()
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Contact could not be deactivated.') }
