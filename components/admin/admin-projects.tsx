@@ -24,22 +24,22 @@ export function AdminProjects() {
     setLoading(true); setError('')
     try {
       const [pr,cl,tm] = await Promise.all([fetch('/api/admin/projects',{cache:'no-store'}),fetch('/api/admin/clients',{cache:'no-store'}),fetch('/api/admin/team',{cache:'no-store'})])
-      const [p,c] = await Promise.all([pr.json(),cl.json()])
+      const [p,c] = await Promise.all([pr.json() as Promise<{projects?:Project[];error?:string}>,cl.json() as Promise<{clients?:Client[];error?:string}>])
       if (!pr.ok || !cl.ok) throw new Error(p.error ?? c.error ?? 'Could not load project data.')
-      setProjects(p.projects ?? []); setClients(c.clients ?? []); if(tm.ok){const t=await tm.json();setMembers(t.members??[])}else setMembers([])
+      setProjects(p.projects ?? []); setClients(c.clients ?? []); if(tm.ok){const t=await tm.json() as {members?:Member[]};setMembers(t.members??[])}else setMembers([])
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not load project data.') }
     finally { setLoading(false) }
   },[])
   useEffect(()=>{void load()},[load])
   async function updateProject(id:string,patch:Record<string,string>) {
     setSaving(true);setError('')
-    try { const response=await fetch('/api/admin/projects',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,...patch})});const payload=await response.json();if(!response.ok)throw new Error(payload.error??'Project could not be updated.');setProjects(items=>items.map(item=>item.id===id?{...item,...payload.project}:item)) } catch(e){setError(e instanceof Error?e.message:'Project could not be updated.')} finally{setSaving(false)}
+    try { const response=await fetch('/api/admin/projects',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,...patch})});const payload=await response.json() as {project?:Partial<Project>;error?:string};if(!response.ok)throw new Error(payload.error??'Project could not be updated.');setProjects(items=>items.map(item=>item.id===id?{...item,...payload.project}:item)) } catch(e){setError(e instanceof Error?e.message:'Project could not be updated.')} finally{setSaving(false)}
   }
   async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError('')
     try {
       const response=await fetch('/api/admin/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)})
-      const payload=await response.json()
+      const payload=await response.json() as {error?:string}
       if(!response.ok) throw new Error(payload.error ?? 'Project could not be created.')
       setForm(blank);setOpen(false);await load()
     } catch(e){setError(e instanceof Error?e.message:'Project could not be created.')}
