@@ -16,7 +16,7 @@ export function AdminNotificationsPage() {
     setLoading(true); setError('')
     try {
       const response = await fetch('/api/admin/notifications', { cache: 'no-store' })
-      const data = await response.json()
+      const data = await response.json() as { notifications?: Item[]; error?: string }
       if (!response.ok) throw new Error(data.error ?? 'Notifications could not be loaded.')
       setItems(data.notifications ?? [])
     } catch (e) { setError(e instanceof Error ? e.message : 'Notifications could not be loaded.') }
